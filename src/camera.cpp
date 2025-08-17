@@ -1,11 +1,11 @@
 #include "camera.hpp"
 
 Camera::Camera() {
-    std::cout << "Hello World this is class Camera!" << std::endl;
+    std::cout << "Camera initialized!" << std::endl;
 }
 
 Camera::~Camera() {
-
+    std::cout << "Camera destroyed!" << std::endl;
 }
 
 void Camera::captureImage() {
