@@ -5,13 +5,17 @@ Controller::Controller() {
     camera = new Camera();
     rfid = new RFID();
     loadCell = new LoadCell();
-    inventoryManager = new InventoryManager();  
+    invManager = new InventoryManager();
+    dbHandler = new DatabaseHandler();
+    dbHandler->connect();
+    dbHandler->printTable();
 }
 
 Controller::~Controller() {
     delete camera;
     delete rfid;
     delete loadCell;
-    delete inventoryManager;
+    delete invManager;
+    delete dbHandler;
     std::cout << "Controller destroyed!" << std::endl;
 }
