@@ -1,3 +1,6 @@
+#ifndef CAMERA_HPP
+#define CAMERA_HPP
+
 #include <iostream>
 
 class Camera {
@@ -8,3 +11,5 @@ public:
     ~Camera();
     void captureImage();
 };
+
+#endif // CAMERA_HPP

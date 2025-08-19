@@ -1,3 +1,6 @@
+#ifndef RFID_HPP
+#define RFID_HPP
+
 #include <iostream>
 
 class RFID {
@@ -8,3 +11,5 @@ public:
     ~RFID();
     void readTag();
 };
+
+#endif // RFID_HPP
