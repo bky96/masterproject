@@ -8,7 +8,7 @@ Controller::Controller() {
     invManager = new InventoryManager();
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
-    dbHandler->printTable();
+    dbHandler->printTable("materials");
 }
 
 Controller::~Controller() {

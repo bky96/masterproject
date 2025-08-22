@@ -14,6 +14,9 @@ file(GLOB SOURCES src/*.cpp)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
 
+add_subdirectory(ext_lib/libpqxx build-pqxx)
+
+
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE header)
 target_include_directories(${PROJECT_NAME} PRIVATE ext_lib/qtl/include)
@@ -25,4 +28,4 @@ if(PostgreSQL_FOUND)
 endif()
 
 # Example: Link libraries if needed
-# target_link_libraries(${PROJECT_NAME} PRIVATE some_library)
+target_link_libraries(${PROJECT_NAME} PRIVATE pqxx)

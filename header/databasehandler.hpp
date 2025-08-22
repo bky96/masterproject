@@ -2,9 +2,9 @@
 #define DATABASE_HANDLER_HPP
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
-#include <postgres.h>
-#include "qtl_postgres.hpp"
+#include "pqxx/pqxx"
 
 class DatabaseHandler {
 public:
@@ -14,12 +14,16 @@ public:
     bool connect();
     void disconnect();
     bool isConnected() const;
-    std::string printTable();
+    void printTable(const std::string& tableName);
+    void executeQueryCommand(const std::string& queryMessage);
+    // NEEDS TO BE IMPLEMENTED
+    void addAmountToMaterial(int32_t id, int amount);
+    void removeAmountToMaterial(int32_t id, int amount);
 
 private:
 	int32_t id;
-    qtl::postgres::database db;
     std::string m_dbURI;
+    pqxx::connection* dataBase;
     bool m_connected;
 };
 
