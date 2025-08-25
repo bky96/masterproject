@@ -1,24 +1,9 @@
 #include "databasehandler.hpp"
 
-DatabaseHandler::DatabaseHandler() : m_connected(false), id(0)
-{
-}
-
-DatabaseHandler::~DatabaseHandler() {
-    std::cout << "DatabaseHandler destroyed!" << std::endl;
-    disconnect();
-}
-
 bool DatabaseHandler::connect() {
     try
     {
-        dataBase = new pqxx::connection{
-            "user=admin "
-            "password=admin "
-            "host=localhost "
-            "port=5432 "
-            "dbname=test_db"
-        };
+        dataBase = new pqxx::connection{ dbURI};
         m_connected = dataBase->is_open();
         std::cout << std::boolalpha << "Connected to database: " << m_connected << std::endl;
         return m_connected;
@@ -37,7 +22,7 @@ void DatabaseHandler::disconnect() {
     }
 }
 
-bool DatabaseHandler::isConnected() const {
+bool DatabaseHandler::isConnected() {
     return m_connected;
 }
 
@@ -57,17 +42,33 @@ void DatabaseHandler::executeQueryCommand(const std::string& queryMessage) {
     }
 }
 
-void DatabaseHandler::printTable(const std::string& tableName) {
+void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::string> columns) {
     if (m_connected) 
     {
         try
         {
             pqxx::work worker(*dataBase);
-            pqxx::result result = worker.exec("SELECT * FROM " + tableName);
-            for(auto const &row: result)
+            if(columns.empty())
             {
-                for(auto const &field: row) std::cout << field.c_str() << '\t';
-                std::cout << std::endl;
+                pqxx::result result = worker.exec("SELECT * FROM " + tableName);
+                for(auto const &row: result)
+                {
+                    for(auto const &field: row) printTableElement(field);
+                    std::cout << std::endl;
+                }
+            } 
+            else
+            {
+                pqxx::result result = worker.exec( "SELECT " 
+                    + std::accumulate(std::next(columns.begin()), columns.end(), columns.front(),
+                    [](std::string a, std::string b) { return a + ", " + b; }) 
+                    + " FROM " 
+                    + tableName);
+                for(auto const &row: result)
+                {
+                    for(auto const &field: row) printTableElement(field);
+                    std::cout << std::endl;
+                }
             }
         }
         catch (std::exception& e)
@@ -77,4 +78,12 @@ void DatabaseHandler::printTable(const std::string& tableName) {
     } else {
         std::cerr << "Establish a connection to the database first." << std::endl;
     }
+}
+
+void DatabaseHandler::addAmountToMaterial(int32_t id, int amount) {
+    /*TODO Implementing*/
+}
+
+void DatabaseHandler::removeAmountFromMaterial(int32_t id, int amount) {
+    /*TODO Implementing*/
 }

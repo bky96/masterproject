@@ -8,7 +8,9 @@ Controller::Controller() {
     invManager = new InventoryManager();
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
-    dbHandler->printTable("materials");
+    dbHandler->printTable("materials", {});
+    std::cout << std::endl << std::endl;
+    dbHandler->printTable("materials",{"id", "name", "description"});
 }
 
 Controller::~Controller() {
