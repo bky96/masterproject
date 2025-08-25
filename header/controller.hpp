@@ -8,6 +8,9 @@
 #include "inventorymanager.hpp"
 #include "databasehandler.hpp"
 
+/**
+ * @brief A class that serves as the main controller for the system
+ */
 class Controller {
 
 private:
@@ -17,8 +20,15 @@ private:
     InventoryManager* invManager;
     DatabaseHandler* dbHandler;
 
-public:  
+public:
+    /**
+     * @brief Constructs a Controller object
+     */
     Controller();
+
+    /**
+     * @brief Destroys a Controller object
+     */
     ~Controller();
 
 };
