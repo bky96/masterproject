@@ -10,7 +10,15 @@ Controller::Controller() {
     dbHandler->connect();
     dbHandler->printTable("materials", {});
     std::cout << std::endl << std::endl;
-    dbHandler->printTable("materials",{"id", "name", "description"});
+    dbHandler->addAmountToMaterial("materials", 2, 10);
+    dbHandler->addAmountToMaterial("materials", 3, 5);
+    dbHandler->addAmountToMaterial("materials", 4, 15);
+    dbHandler->printTable("materials",{"id", "name", "stock_amount"});
+    std::cout << std::endl << std::endl;
+    dbHandler->removeAmountFromMaterial("materials",2, 10);
+    dbHandler->removeAmountFromMaterial("materials",3, 5);
+    dbHandler->removeAmountFromMaterial("materials",4, 15);
+    dbHandler->printTable("materials",{"id", "name", "stock_amount"});
 }
 
 Controller::~Controller() {

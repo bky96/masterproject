@@ -4,9 +4,9 @@ bool DatabaseHandler::connect() {
     try
     {
         dataBase = new pqxx::connection{ dbURI};
-        m_connected = dataBase->is_open();
-        std::cout << std::boolalpha << "Connected to database: " << m_connected << std::endl;
-        return m_connected;
+        dB_connected = dataBase->is_open();
+        std::cout << std::boolalpha << "Connected to database: " << dB_connected << std::endl;
+        return dB_connected;
     }
     catch(const std::exception& e)
     {
@@ -16,22 +16,23 @@ bool DatabaseHandler::connect() {
 }
 
 void DatabaseHandler::disconnect() {
-    if (m_connected) {
+    if (dB_connected) {
         std::cout << "Disconnected from database!" << std::endl;
-        m_connected = false;
+        dB_connected = false;
     }
 }
 
 bool DatabaseHandler::isConnected() {
-    return m_connected;
+    return dB_connected;
 }
 
 void DatabaseHandler::executeQueryCommand(const std::string& queryMessage) {
-    if (m_connected) {
+    if (dB_connected) {
         try
         {
             pqxx::work worker(*dataBase);
             worker.exec(queryMessage.c_str());
+            worker.commit();
         }
         catch (std::exception& e)
         {
@@ -43,7 +44,7 @@ void DatabaseHandler::executeQueryCommand(const std::string& queryMessage) {
 }
 
 void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::string> columns) {
-    if (m_connected) 
+    if (dB_connected) 
     {
         try
         {
@@ -80,10 +81,44 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
     }
 }
 
-void DatabaseHandler::addAmountToMaterial(int32_t id, int amount) {
+void DatabaseHandler::addAmountToMaterial(const std::string& tableName, int32_t id, int amount) {
     /*TODO Implementing*/
+    if(dB_connected) {
+        try
+        {
+            executeQueryCommand(
+                "UPDATE " + tableName + 
+                " SET stock_amount = stock_amount + " + std::to_string(amount) + 
+                " WHERE id = " + std::to_string(id) + ";"
+            );
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << e.what() << '\n';
+        }
+        
+    } else {
+        std::cerr << "Establish a connection to the database first." << std::endl;
+    }
 }
 
-void DatabaseHandler::removeAmountFromMaterial(int32_t id, int amount) {
+void DatabaseHandler::removeAmountFromMaterial(const std::string& tableName, int32_t id, int amount) {
     /*TODO Implementing*/
+    if(dB_connected) {
+        try
+        {
+            executeQueryCommand(
+                "UPDATE " + tableName +
+                " SET stock_amount = stock_amount - " + std::to_string(amount) +
+                " WHERE id = " + std::to_string(id) + ";"
+            );
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << e.what() << '\n';
+        }
+        
+    } else {
+        std::cerr << "Establish a connection to the database first." << std::endl;
+    }
 }
