@@ -7,6 +7,7 @@
 #include "loadcell.hpp"
 #include "inventorymanager.hpp"
 #include "databasehandler.hpp"
+#include "worker.hpp"
 
 /**
  * @brief A class that serves as the main controller for the system
@@ -19,6 +20,7 @@ private:
     LoadCell* loadCell;
     InventoryManager* invManager;
     DatabaseHandler* dbHandler;
+    Worker* worker;
 
 public:
     /**
