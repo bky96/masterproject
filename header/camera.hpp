@@ -2,13 +2,29 @@
 #define CAMERA_HPP
 
 #include <iostream>
+#include <opencv4/opencv2/opencv.hpp>
+#include <pylon/PylonIncludes.h>
+#include <GenApi/GenApi.h>
+#include <opencv4/opencv2/opencv.hpp>
+#include <opencv4/opencv2/imgcodecs.hpp>
+#include <opencv4/opencv2/highgui.hpp>
 
 /**
  * @brief A class that handles all the operations related to the camera
  */
 class Camera {
 private:
+    Pylon::CInstantCamera* camera;
+    Pylon::CImageFormatConverter formatConverter;
+    Pylon::CPylonImage pylonImage;
+    Pylon::CGrabResultPtr ptrGrabResult;
 
+    /**
+     * @brief Initializes a Basler camera
+     * @return 0 if successfull, -1 otherwise
+     */
+    int initializeBaslerCamera();
+    
 public:
     /**
      * @brief Constructs a Camera object
@@ -19,6 +35,11 @@ public:
      * @brief Destroys the Camera object
      */
     ~Camera();
+
+    /**
+     * @brief Starts the camera and begins to capture images
+     */
+    void runBaslerCamera();
 
     /**
      * @brief Captures an image using the camera
