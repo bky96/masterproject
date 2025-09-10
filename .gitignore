@@ -1,6 +1,6 @@
 /build
 settings.json
 .vscode
-./ext_lib
+ext_lib/*
 *.sql
 /ressources

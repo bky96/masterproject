@@ -4,21 +4,14 @@ Controller::Controller() {
     std::cout << "Controller initialized!" << std::endl;
     
     worker = new Worker();
-    worker->createWorker(1,"Alice");
-    worker->createWorker(2,"Bob");
-    worker->createWorker(3,"Charlie");
-
-    worker->getName(2);
-    worker->getName(3);
-    worker->getName(1);
-    
     camera = new Camera();
+    camera->runBaslerCamera();
     rfid = new RFID();
     loadCell = new LoadCell();
     invManager = new InventoryManager();
     
     dbHandler = new DatabaseHandler();
-    dbHandler->connect();
+    /*dbHandler->connect();
     dbHandler->printTable("materials", {});
     std::cout << std::endl << std::endl;
     
@@ -32,6 +25,7 @@ Controller::Controller() {
     dbHandler->removeAmountFromMaterial("materials",3, 5);
     dbHandler->removeAmountFromMaterial("materials",4, 15);
     dbHandler->printTable("materials",{"id", "name", "stock_amount"});
+    */
 }
 
 Controller::~Controller() {

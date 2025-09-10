@@ -44,13 +44,26 @@ void Camera::runBaslerCamera() {
         GenApi::INodeMap& nodemap = camera->GetNodeMap();
         Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
         Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
-
-        Pylon::CFloatParameter(nodemap, "Gain").SetValue(15.0);
-        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3400.0);
+        Pylon::CFloatParameter(nodemap, "Gain").SetValue(5.0);
+        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3000.0);
         while (camera->IsGrabbing())
         {
-            /* code */
+            camera->RetrieveResult(5000, ptrGrabResult, Pylon::TimeoutHandling_ThrowException);
+            if(ptrGrabResult->GrabSucceeded())
+            {
+                formatConverter.Convert(pylonImage, ptrGrabResult);
+                int width = pylonImage.GetWidth();
+                int height = pylonImage.GetHeight();
+                const void* buffer = pylonImage.GetBuffer();
+                cv::Mat img = cv::Mat(height,width,CV_8UC1, (uint8_t*)buffer);
+            }
         }
+        camera->StopGrabbing();
+    }
+    catch(Pylon::TimeoutException e)
+    {
+        std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
+        return;
     }
     catch(Pylon::GenericException e)
     {

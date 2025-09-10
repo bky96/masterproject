@@ -2,9 +2,10 @@
 #define CAMERA_HPP
 
 #include <iostream>
-#include <opencv4/opencv2/opencv.hpp>
 #include <pylon/PylonIncludes.h>
-#include <GenApi/GenApi.h>
+#include <GenApi/INodeMap.h>
+#include <opencv4/opencv2/core.hpp>
+#include <opencv4/opencv2/imgproc.hpp>
 #include <opencv4/opencv2/opencv.hpp>
 #include <opencv4/opencv2/imgcodecs.hpp>
 #include <opencv4/opencv2/highgui.hpp>
