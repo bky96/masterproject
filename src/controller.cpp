@@ -1,4 +1,4 @@
-#include "controller.hpp"
+/* #include "controller.hpp"
 
 Controller::Controller() {
     std::cout << "Controller initialized!" << std::endl;
@@ -11,7 +11,7 @@ Controller::Controller() {
     invManager = new InventoryManager();
     
     dbHandler = new DatabaseHandler();
-    /*dbHandler->connect();
+    dbHandler->connect();
     dbHandler->printTable("materials", {});
     std::cout << std::endl << std::endl;
     
@@ -25,7 +25,7 @@ Controller::Controller() {
     dbHandler->removeAmountFromMaterial("materials",3, 5);
     dbHandler->removeAmountFromMaterial("materials",4, 15);
     dbHandler->printTable("materials",{"id", "name", "stock_amount"});
-    */
+
 }
 
 Controller::~Controller() {
@@ -36,4 +36,4 @@ Controller::~Controller() {
     delete dbHandler;
     delete worker;
     std::cout << "Controller destroyed!" << std::endl;
-}
+} */

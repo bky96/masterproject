@@ -1,23 +1,27 @@
 cmake_minimum_required(VERSION 3.17)
 project(masterproject)
 
+cmake_policy(SET CMP0144 NEW)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-file(GLOB EXT_LIB ext_lib/qtl/include/*.hpp)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
 
 # Add header files
 file(GLOB HEADERS header/*.hpp)
-
 # Add source files
 file(GLOB SOURCES src/*.cpp)
 
-add_executable(${PROJECT_NAME} ${SOURCES})
+qt_standard_project_setup()
+
+qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 add_subdirectory(ext_lib/libpqxx build-pqxx)
+
 # Include directories
-target_include_directories(${PROJECT_NAME} PRIVATE header)
-target_include_directories(${PROJECT_NAME} PRIVATE ext_lib/qtl/include)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/header)
+
 target_include_directories(${PROJECT_NAME} PRIVATE /usr/include/postgresql/14/server)
 find_package(PostgreSQL REQUIRED)
 if(PostgreSQL_FOUND)
@@ -31,10 +35,9 @@ if(pylon_FOUND)
 endif()
 
 find_package(OpenCV REQUIRED)
-include_directories(${OpenCV_INCLUDE_DIRS})
+target_include_directories(${PROJECT_NAME} PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${OpenCV_LIBS})
 
 
-
 # Example: Link libraries if needed
-target_link_libraries(${PROJECT_NAME} PRIVATE pqxx)
+target_link_libraries(${PROJECT_NAME} PRIVATE pqxx Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui)

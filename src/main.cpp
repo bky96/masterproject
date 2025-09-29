@@ -1,10 +1,11 @@
-#include <iostream>
-#include "controller.hpp"
+#include "mainwindow.hpp"
 
+int main(int argc, char *argv[])
+{
+    QApplication a(argc, argv);
 
-int main() {
-    std::cout << "Hello World this is Main!" << std::endl;
-    Controller* controller = new Controller();
-    delete controller;
-    return 0;
+    MainWindow w;
+    w.show();
+
+    return a.exec();
 }

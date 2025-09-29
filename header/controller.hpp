@@ -1,38 +1,38 @@
-#ifndef CONTROLLER_HPP
-#define CONTROLLER_HPP
+// #ifndef CONTROLLER_HPP
+// #define CONTROLLER_HPP
 
-#include <iostream>
-#include "camera.hpp"
-#include "rfid.hpp"
-#include "loadcell.hpp"
-#include "inventorymanager.hpp"
-#include "databasehandler.hpp"
-#include "worker.hpp"
+// #include <iostream>
+// #include "camera.hpp"
+// #include "rfid.hpp"
+// #include "loadcell.hpp"
+// #include "inventorymanager.hpp"
+// #include "databasehandler.hpp"
+// #include "worker.hpp"
 
-/**
- * @brief A class that serves as the main controller for the system
- */
-class Controller {
+// /**
+//  * @brief A class that serves as the main controller for the system
+//  */
+// class Controller {
 
-private:
-    Camera* camera;
-    RFID* rfid;
-    LoadCell* loadCell;
-    InventoryManager* invManager;
-    DatabaseHandler* dbHandler;
-    Worker* worker;
+//     public:
+//     /**
+//      * @brief Constructs a Controller object
+//      */
+//     Controller();
 
-public:
-    /**
-     * @brief Constructs a Controller object
-     */
-    Controller();
+//     /**
+//      * @brief Destroys a Controller object
+//      */
+//     ~Controller();
 
-    /**
-     * @brief Destroys a Controller object
-     */
-    ~Controller();
+// private:
+//     Camera* camera;
+//     RFID* rfid;
+//     LoadCell* loadCell;
+//     InventoryManager* invManager;
+//     DatabaseHandler* dbHandler;
+//     Worker* worker;
 
-};
+// };
 
-#endif // CONTROLLER_HPP
+// #endif // CONTROLLER_HPP

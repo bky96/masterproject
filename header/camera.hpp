@@ -2,6 +2,12 @@
 #define CAMERA_HPP
 
 #include <iostream>
+
+#include <QThread>
+#include <QImage>
+#include <QString>
+#include <QMutex>
+
 #include <pylon/PylonIncludes.h>
 #include <GenApi/INodeMap.h>
 #include <opencv4/opencv2/core.hpp>
@@ -13,39 +19,67 @@
 /**
  * @brief A class that handles all the operations related to the camera
  */
-class Camera {
+class Camera : public QThread {
+    
+    Q_OBJECT
+
 private:
+    QImage img, rotatedImg;
+    QMutex mutex;
+
     Pylon::CInstantCamera* camera;
     Pylon::CImageFormatConverter formatConverter;
     Pylon::CPylonImage pylonImage;
     Pylon::CGrabResultPtr ptrGrabResult;
 
-    /**
-     * @brief Initializes a Basler camera
-     * @return 0 if successfull, -1 otherwise
-     */
-    int initializeBaslerCamera();
+    bool isCamInitialized = false;
+    bool stopCam = false;
     
 public:
     /**
      * @brief Constructs a Camera object
      */
-    Camera();
+    Camera(QObject* parent = nullptr);
 
     /**
      * @brief Destroys the Camera object
      */
     ~Camera();
 
+    void run() override;
+
     /**
      * @brief Starts the camera and begins to capture images
      */
     void runBaslerCamera();
+    void runEmulationCamera();
 
     /**
      * @brief Captures an image using the camera
      */
     void captureImage();
+
+    /**
+     * @brief Retrieve if the camera is running
+     * @return true if camera is initialized, false if not
+     */
+    bool getIsCamInitialized() {
+        return isCamInitialized;
+    };
+
+    /**
+     * @brief Initializes and starts the Basler camera
+     * @return 0 if successful, error code if not
+     */
+    int initializeBaslerCamera();
+
+public slots:
+    void startCamera();
+    void stopCamera();
+
+signals:
+    void sendImage(QImage*);
+    void statusMessage(QString);
 };
 
 #endif // CAMERA_HPP
