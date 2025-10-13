@@ -1,6 +1,8 @@
 #include "camera.hpp"
 
-Camera::Camera(QObject* parent) : QThread(parent) {}
+Camera::Camera(QObject* parent) : QThread(parent) {
+    objectDetector = new ObjectDetector();
+}
 
 Camera::~Camera() {
     try
@@ -14,6 +16,7 @@ Camera::~Camera() {
         std::cerr << error << std::endl;
     }
     std::cout << "Camera destroyed!" << std::endl;
+    delete objectDetector;
 }
 
 void Camera::run() {
@@ -23,7 +26,7 @@ void Camera::run() {
         return;
     }
     emit statusMessage("Camera initialized!");
-    runEmulationCamera();
+    runBaslerCamera();
 }
 
 int Camera::initializeBaslerCamera() {
@@ -46,12 +49,14 @@ void Camera::runBaslerCamera() {
     formatConverter.OutputPixelFormat = Pylon::PixelType_Mono8;
     try
     {
+        classes = objectDetector->load_class_list();
+        net = objectDetector->load_net();
         camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         GenApi::INodeMap& nodemap = camera->GetNodeMap();
         Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
         Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "Gain").SetValue(5.0);
-        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3400.0);
+        Pylon::CFloatParameter(nodemap, "Gain").SetValue(20.0);
+        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(4000.0);
         while (camera->IsGrabbing())
         {
             if(stopCam) {
@@ -73,9 +78,11 @@ void Camera::runBaslerCamera() {
                 const void* buffer = pylonImage.GetBuffer();
                 int bytesPerPixel = 1;
                 uint64_t bytesPerLine = width * bytesPerPixel;
-                img = QImage(static_cast<const uchar*>(buffer), width, height, bytesPerLine, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_RGB32);
-                //rotatedImg = img.transformed(QTransform().rotate(90));
-                emit sendImage(&img);
+                imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
+                cv::resize(imgMatrix, imgMatrix, cv::Size(width/2, height/2),0.0,0.0,cv::INTER_NEAREST);
+                //img = QImage(static_cast<const uchar*>(buffer), width, height, bytesPerLine, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_RGB32);
+                detectedImg = objectDetector->detectObjects(imgMatrix, classes, net);
+                emit sendImage(&detectedImg);
             }
         }
         camera->StopGrabbing();
@@ -90,26 +97,25 @@ void Camera::runBaslerCamera() {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
         return;
     }
-    catch(const std::exception &e)
+    catch(cv::Exception &e)
     {
-        std::cerr << "OpenCV Exception: " << e.what() << '\n';
+        std::cerr << "Opencv Exception: " << e.what() << "\n";
         return;
     }
-    
+    catch(const std::exception &e)
+    {
+        std::cerr << "Std Exception: " << e.what() << '\n';
+        return;
+    }
 }
 
 void Camera::runEmulationCamera() {
-    cv::Mat imgMatrix;
     formatConverter.OutputPixelFormat = Pylon::PixelType_Mono8;
     try
     {
         camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         GenApi::INodeMap& nodemap = camera->GetNodeMap();
         Pylon::CEnumParameter(nodemap, "TestImageSelector").SetValue("Testimage2");
-        //Pylon::CEnumParameter(nodemap, "ImageFileMode").SetValue("On");
-        //Pylon::CStringParameter(nodemap, "ImageFilename").SetValue("/home/burak/workspace/masterproject/ressources/test.png");
-        //Pylon::CIntegerParameter(nodemap, "ForceFailedBufferCount").SetValue(40);
-        //Pylon::CCommandParameter(nodemap, "ForceFailedBuffer").Execute();
         while(camera->IsGrabbing()) 
         {
             if(stopCam) 
@@ -135,7 +141,6 @@ void Camera::runEmulationCamera() {
                     int bytesPerPixel = 1;
                     uint64_t bytesPerLine = width * bytesPerPixel;
                     img = QImage(static_cast<const uchar*>(buffer), width, height, bytesPerLine, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_Grayscale8);
-                    //rotatedImg = img.transformed(QTransform().rotate(90));
                     emit sendImage(&img);
                 }
             }

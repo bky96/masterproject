@@ -16,15 +16,20 @@
 #include <opencv4/opencv2/imgcodecs.hpp>
 #include <opencv4/opencv2/highgui.hpp>
 
+#include "objectdetector.hpp"
+
 /**
  * @brief A class that handles all the operations related to the camera
  */
-class Camera : public QThread {
+class Camera : public QThread 
+{
     
     Q_OBJECT
 
 private:
-    QImage img, rotatedImg;
+    QThread* detectorThread;
+    ObjectDetector* objectDetector;
+    QImage img, detectedImg;
     QMutex mutex;
 
     Pylon::CInstantCamera* camera;
@@ -34,6 +39,9 @@ private:
 
     bool isCamInitialized = false;
     bool stopCam = false;
+
+    std::vector<std::string> classes;
+    cv::dnn::Net net;
     
 public:
     /**
@@ -52,6 +60,10 @@ public:
      * @brief Starts the camera and begins to capture images
      */
     void runBaslerCamera();
+
+    /**
+     * @brief Starts the emulation camera for testing purposes
+     */
     void runEmulationCamera();
 
     /**

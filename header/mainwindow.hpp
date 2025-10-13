@@ -25,16 +25,16 @@ public:
     ~MainWindow();
 
 private:
-    QThread* camThread;
+    QThread *camThread, *mainThread;
     QImage videoPlayerImage;
 
     Ui::MainWindow *ui;
-    Camera* camera;
-    RFID* rfid;
-    LoadCell* loadCell;
-    InventoryManager* invManager;
-    DatabaseHandler* dbHandler;
-    Worker* worker;
+    Camera *camera;
+    RFID *rfid;
+    LoadCell *loadCell;
+    InventoryManager *invManager;
+    DatabaseHandler *dbHandler;
+    Worker *worker;
     
     bool camRunning = false;
 
