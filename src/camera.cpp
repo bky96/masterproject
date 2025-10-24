@@ -49,8 +49,8 @@ void Camera::runBaslerCamera() {
     formatConverter.OutputPixelFormat = Pylon::PixelType_Mono8;
     try
     {
-        classes = objectDetector->load_class_list();
-        net = objectDetector->load_net();
+        classes = objectDetector->load_class_list(CLASSES_FILE);
+        net = objectDetector->load_net(MODEL_FILE);
         camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         GenApi::INodeMap& nodemap = camera->GetNodeMap();
         Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
@@ -79,7 +79,7 @@ void Camera::runBaslerCamera() {
                 int bytesPerPixel = 1;
                 uint64_t bytesPerLine = width * bytesPerPixel;
                 imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
-                cv::resize(imgMatrix, imgMatrix, cv::Size(width/2, height/2),0.0,0.0,cv::INTER_NEAREST);
+                cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0.0,0.0,cv::INTER_LINEAR);
                 //img = QImage(static_cast<const uchar*>(buffer), width, height, bytesPerLine, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_RGB32);
                 detectedImg = objectDetector->detectObjects(imgMatrix, classes, net);
                 emit sendImage(&detectedImg);

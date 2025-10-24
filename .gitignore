@@ -2,5 +2,4 @@
 settings.json
 .vscode
 ext_lib/*
-*.sql
 /ressources

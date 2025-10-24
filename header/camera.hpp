@@ -18,6 +18,10 @@
 
 #include "objectdetector.hpp"
 
+
+#define CLASSES_FILE "/home/burak/workspace/masterproject/ressources/classes.txt"
+#define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov5s.onnx"
+
 /**
  * @brief A class that handles all the operations related to the camera
  */

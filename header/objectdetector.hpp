@@ -8,8 +8,6 @@
 #include <opencv2/highgui.hpp>
 #include <opencv2/opencv.hpp>
 
-#define CLASSES_FILE "/home/burak/workspace/masterproject/ressources/classes.txt"
-#define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov5s.onnx"
 
 struct BBox
 {

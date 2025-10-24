@@ -3,8 +3,9 @@
 services:
 
   db:
-    image: postgres
+    image: postgres:16
     restart: always
+    container_name: warehouse_postgres
     ports:
       - 5432:5432
     # set shared memory limit when using docker compose
@@ -16,12 +17,19 @@ services:
     #    tmpfs:
     #      size: 134217728 # 128*2^20 bytes = 128Mb
     environment:
+      POSTGRES_DB: warehouse
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
-      POSTGRES_DB: test_db
-
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    
   adminer:
     image: adminer
     restart: always
     ports:
       - 8080:8080
+
+volumes:
+  pgdata:
+  
