@@ -4,7 +4,6 @@ VALUES
     ('Monopolarplatten', 'Komponente', 'Einseitige Platten, z. B. für spezielle elektrochemische Anwendungen.', 50),
     ('Brennstoffzellen', 'System', 'Elektrochemische Zellen, die Wasserstoff und Sauerstoff in elektrische Energie umwandeln.', 10);
 
-INSERT INTO users (name, email) VALUES
-('Alice', 'alice@example.com'),
-('Bob', 'bob@example.com'),
-('Charlie', 'charlie@example.com');
+INSERT INTO users (name, email) 
+VALUES
+    ('Burak', 'burak@example.com');

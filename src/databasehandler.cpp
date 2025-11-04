@@ -3,7 +3,7 @@
 bool DatabaseHandler::connect() {
     try
     {
-        dataBase = new pqxx::connection{ dbURI};
+        dataBase = new pqxx::connection{dbURI};
         dB_connected = dataBase->is_open();
         std::cout << std::boolalpha << "Connected to database: " << dB_connected << std::endl;
         return dB_connected;
@@ -57,6 +57,7 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
                     for(auto const &field: row) printTableElement(field);
                     std::cout << std::endl;
                 }
+                std::cout << "-----------------------------------------" << std::endl;
             } 
             else
             {
@@ -70,6 +71,7 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
                     for(auto const &field: row) printTableElement(field);
                     std::cout << std::endl;
                 }
+                std::cout << "-----------------------------------------" << std::endl;
             }
         }
         catch (std::exception& e)
@@ -81,15 +83,14 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
     }
 }
 
-void DatabaseHandler::addAmountToMaterial(const std::string& tableName, int32_t id, int amount) {
+void DatabaseHandler::addAmountToMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID) {
     /*TODO Implementing*/
     if(dB_connected) {
         try
         {
             executeQueryCommand(
-                "UPDATE " + tableName + 
-                " SET stock_amount = stock_amount + " + std::to_string(amount) + 
-                " WHERE id = " + std::to_string(id) + ";"
+                "INSERT INTO " + tableName + "( material_id, change_amount, user_id)" +
+                "VALUES ("+ std::to_string(materialID) + ", " + std::to_string(amount) + ", " + std::to_string(userID) + ");"
             );
         }
         catch(const std::exception& e)
@@ -102,15 +103,14 @@ void DatabaseHandler::addAmountToMaterial(const std::string& tableName, int32_t 
     }
 }
 
-void DatabaseHandler::removeAmountFromMaterial(const std::string& tableName, int32_t id, int amount) {
+void DatabaseHandler::removeAmountFromMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID) {
     /*TODO Implementing*/
     if(dB_connected) {
         try
         {
             executeQueryCommand(
-                "UPDATE " + tableName +
-                " SET stock_amount = stock_amount - " + std::to_string(amount) +
-                " WHERE id = " + std::to_string(id) + ";"
+                "INSERT INTO " + tableName + "( material_id, change_amount, user_id)" +
+                "VALUES (" + std::to_string(materialID) + ", -" + std::to_string(amount) + ", " + std::to_string(userID) + ");"
             );
         }
         catch(const std::exception& e)

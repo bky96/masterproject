@@ -40,8 +40,8 @@ private:
 
 public slots:
     void on_startStopCamera_clicked();
-    void on_addStock_clicked();
-    void on_removeStock_clicked();
+    void addStockToInventory();
+    void removeStockFromInventory();
     void on_checkStock_clicked();
     void on_consumptionCurve_clicked();
     void showStatusMessage(QString);

@@ -8,13 +8,17 @@
 #include <iomanip>
 #include "pqxx/pqxx"
 
-#define dbURI "user=admin password=admin host=localhost port=5432 dbname=test_db"
+#include <QObject>
+
+#define dbURI "user=admin password=admin host=localhost port=5432 dbname=warehouse"
 #define nameWidth 5
 
 /**
  * @brief A class that handles all the database operations
  */
-class DatabaseHandler {
+class DatabaseHandler: public QObject {
+    Q_OBJECT
+
 public:
     /**
      * @brief Constructs a DatabaseHandler object
@@ -62,19 +66,20 @@ public:
     /**
      * @brief Adds a specified amount to the material with the given ID
      * @param tableName The name of the table
-     * @param id The id of the material
+     * @param materialID The id of the material
      * @param amount The amount to add
+     * @param userID The id of the user performing the operation
      */
-    void addAmountToMaterial(const std::string& tableName, int32_t id, int amount);
+    void addAmountToMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
 
     /**
      * @brief Removes a specified amount from the material with the given ID
      * @param tableName The name of the table
-     * @param id The id of the material
+     * @param materialID The id of the material
      * @param amount The amount to remove
-     * @todo CURRENTLY IMPLEMENTING
+     * @param userID The id of the user performing the operation
      */
-    void removeAmountFromMaterial(const std::string& tableName, int32_t id, int amount);
+    void removeAmountFromMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
 
 private:
 	int32_t id;
@@ -88,6 +93,12 @@ private:
     template<typename T> void printTableElement(T t) {
         std::cout << std::left << std::setw(nameWidth) << ' ' << t << "\t";
     }
+
+public slots:
+
+
+signals:
+    void statusMessage(QString);
 };
 
 #endif // DATABASE_HANDLER_HPP
