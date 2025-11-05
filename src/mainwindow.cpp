@@ -19,8 +19,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(camThread, &QThread::finished, camera, &QThread::quit);
 
     connect(camera, SIGNAL(statusMessage(QString)), this, SLOT(showStatusMessage(QString)));
-    connect(ui->pB_startStopCam, &QPushButton::clicked, this, &MainWindow::on_startStopCamera_clicked);
     connect(camera, SIGNAL(sendImage(QImage*)), this, SLOT(receiveImage(QImage*)));
+    connect(camera, &Camera::initialized, [=](bool initialized){
+        this->camInitialized = initialized;
+    });
+    connect(ui->pB_startStopCam, &QPushButton::clicked, this, &MainWindow::on_startStopCamera_clicked);
     connect(this, SIGNAL(startCamera()), camera, SLOT(startCamera()));
     connect(this, SIGNAL(stopCamera()), camera, SLOT(stopCamera()));
 
@@ -55,20 +58,24 @@ MainWindow::~MainWindow()
 
 void MainWindow::on_startStopCamera_clicked()
 {
-    if(!camera->getIsCamInitialized())
+    if(!camInitialized)
     {
         camera->start();
     }
-    if(!camRunning) 
+    else
     {
-        ui->pB_startStopCam->setText("Stop Camera");
-        camRunning = true;
-        emit startCamera();
-    } else 
-    {
-        ui->pB_startStopCam->setText("Start Camera");
-        camRunning = false;
-        emit stopCamera();
+        if(!camRunning) 
+        {
+            ui->pB_startStopCam->setText("Stop Camera");
+            camRunning = true;
+            emit startCamera();
+        } 
+        else
+        {
+            ui->pB_startStopCam->setText("Start Camera");
+            camRunning = false;
+            emit stopCamera();
+        }
     }
 }
 void MainWindow::addStockToInventory()

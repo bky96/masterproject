@@ -23,9 +23,11 @@ void Camera::run() {
     Pylon::PylonInitialize();
     int response = initializeBaslerCamera();
     if(response != 0) {
+        emit initialized(false);
         return;
     }
     emit statusMessage("Camera initialized!");
+    emit initialized(true);
     runBaslerCamera();
 }
 
@@ -36,7 +38,7 @@ int Camera::initializeBaslerCamera() {
     }
     catch(Pylon::GenericException e)
     {
-        emit statusMessage("Error initializing camera!");
+        emit statusMessage("Error initializing camera: " + QString::fromStdString(e.GetDescription()));
         std::cerr << "Kamera konnte nicht geoeffnet werden: " << e.what() << std::endl;
         return -1;
     }

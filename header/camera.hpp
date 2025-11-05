@@ -96,6 +96,7 @@ public slots:
 signals:
     void sendImage(QImage*);
     void statusMessage(QString);
+    void initialized(bool);
 };
 
 #endif // CAMERA_HPP

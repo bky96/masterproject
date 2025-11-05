@@ -37,6 +37,7 @@ private:
     Worker *worker;
     
     bool camRunning = false;
+    bool camInitialized = false;
 
 public slots:
     void on_startStopCamera_clicked();
