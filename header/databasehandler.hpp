@@ -90,8 +90,8 @@ private:
      * @brief Prints element in a table like structure
      * @param t The element to print
      */
-    template<typename T> void printTableElement(T t) {
-        std::cout << std::left << std::setw(nameWidth) << ' ' << t << "\t";
+    template<typename T> QString printTableElement(T t) {
+        return QString(t.c_str());
     }
 
 public slots:

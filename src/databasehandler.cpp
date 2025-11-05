@@ -48,16 +48,20 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
     {
         try
         {
+            QString message = "\n ";
             pqxx::work worker(*dataBase);
             if(columns.empty())
             {
                 pqxx::result result = worker.exec("SELECT * FROM " + tableName);
                 for(auto const &row: result)
                 {
-                    for(auto const &field: row) printTableElement(field);
-                    std::cout << std::endl;
+                    for(auto const &field: row) {
+                        message += printTableElement(field);
+                        message += "\t ";
+                    }
+                    message += "\n";
                 }
-                std::cout << "-----------------------------------------" << std::endl;
+                emit statusMessage(message);
             } 
             else
             {
@@ -68,10 +72,13 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
                     + tableName);
                 for(auto const &row: result)
                 {
-                    for(auto const &field: row) printTableElement(field);
-                    std::cout << std::endl;
+                    for(auto const &field: row) {
+                        message += printTableElement(field);
+                        message += "\t ";
+                    }
+                    message += "\n";
                 }
-                std::cout << "-----------------------------------------" << std::endl;
+                emit statusMessage(message);         
             }
         }
         catch (std::exception& e)

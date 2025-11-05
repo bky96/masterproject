@@ -92,7 +92,6 @@ void MainWindow::removeStockFromInventory()
 
 void MainWindow::on_checkStock_clicked()
 {
-    showStatusMessage("Check stock clicked");
     dbHandler->printTable("materials", {"id", "name", "stock_amount"});
 }
 
