@@ -1,9 +1,10 @@
+#pragma once
+
 #include <iostream>
 #include <string>
 #include <map>
 
 class Worker {
-
 private:
     std::map<int32_t, std::string> workers;
     int32_t id;

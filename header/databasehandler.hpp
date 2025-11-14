@@ -6,12 +6,25 @@
 #include <string>
 #include <vector>
 #include <iomanip>
+#include <fstream>
+#include <sstream>
+
 #include "pqxx/pqxx"
 
 #include <QObject>
 
+#define FILEPATH "../ressources/databaseTable.csv"
 #define dbURI "user=admin password=admin host=localhost port=5432 dbname=warehouse"
 #define nameWidth 5
+
+struct InventoryTracker
+{
+    int32_t materialId;
+    int32_t userId;
+    int amount;
+    std::vector<std::time_t> timestamp;
+};
+
 
 /**
  * @brief A class that handles all the database operations
@@ -55,7 +68,14 @@ public:
      * @param tableName The name of the table to print
      * @param columns The columns to print (if empty, all columns are printed)
      */
-    void printTable(const std::string& tableName, std::vector<std::string> columns);
+    void printTable(const std::string& tableName, std::vector<std::string> columns = {});
+
+    /**
+     * @brief Writes the contents of a table to a CSV file
+     * @param tableName Name of the table
+     * @param columns The columns to write (if empty, all columns are written)
+     */
+    void writeToCSV(const std::string& tableName, std::vector<std::string> columns = {});
 
     /**
      * @brief Executes a SQL query command

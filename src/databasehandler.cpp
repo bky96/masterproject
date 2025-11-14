@@ -90,6 +90,50 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
     }
 }
 
+void DatabaseHandler::writeToCSV(const std::string& tableName, std::vector<std::string> columns) {
+    if (dB_connected)
+    {
+        try
+        {
+            pqxx::work worker(*dataBase);
+            std::ofstream outFile(FILEPATH);
+            if(!outFile.is_open()) {
+                std::cerr << "Failed to open file: " << FILEPATH << std::endl;
+                return;
+            }
+
+            if(columns.empty()) {
+                pqxx::result result =  worker.exec("SELECT * FROM " + tableName);
+                
+                for(auto const &row: result) {
+                    for (auto const &field: row) {
+                        outFile << field.c_str() << "; ";
+                    }
+                    outFile << "\n";
+                }
+            } else {
+                pqxx::result result = worker.exec( "SELECT " 
+                    + std::accumulate(std::next(columns.begin()), columns.end(), columns.front(),
+                    [](std::string a, std::string b) { return a + ", " + b; }) 
+                    + " FROM " 
+                    + tableName);
+
+                for(auto const &row:result) {
+                    for (auto const &field: row) {
+                        outFile << field.c_str() << "; ";
+                    }
+                    outFile << "\n";
+                }
+            }
+        }
+        catch(const std::exception& e)
+        {
+            std::cerr << e.what() << '\n';
+        }
+        
+    }
+}
+
 void DatabaseHandler::addAmountToMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID) {
     /*TODO Implementing*/
     if(dB_connected) {
