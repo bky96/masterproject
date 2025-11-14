@@ -3,6 +3,7 @@
 
 #include <iostream>
 
+
 /**
  * @brief A class that manages the inventory of materials, that reads from a QList / QTable from the UI
  */

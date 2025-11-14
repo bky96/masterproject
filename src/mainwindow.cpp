@@ -7,6 +7,10 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     QThread::currentThread()->setObjectName("Main Thread");
+    connect(ui->pB_checkStock, &QPushButton::clicked, this, &MainWindow::checkStock_clicked);
+    connect(ui->pB_consumptionCurve, &QPushButton::clicked, this, &MainWindow::consumptionCurve_clicked);
+    connect(ui->pB_addStock, &QPushButton::clicked, this, &MainWindow::addStockToInventory);
+    connect(ui->pB_removeStock, &QPushButton::clicked, this, &MainWindow::removeStockFromInventory);
     
     /**
      * CAMERA
@@ -23,7 +27,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(camera, &Camera::initialized, [=](bool initialized){
         this->camInitialized = initialized;
     });
-    connect(ui->pB_startStopCam, &QPushButton::clicked, this, &MainWindow::on_startStopCamera_clicked);
+    connect(ui->pB_startStopCam, &QPushButton::clicked, this, &MainWindow::startStopCamera_clicked);
     connect(this, SIGNAL(startCamera()), camera, SLOT(startCamera()));
     connect(this, SIGNAL(stopCamera()), camera, SLOT(stopCamera()));
 
@@ -33,12 +37,6 @@ MainWindow::MainWindow(QWidget *parent)
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
     connect(dbHandler, SIGNAL(statusMessage(QString)), this, SLOT(showStatusMessage(QString)));
-
-
-    connect(ui->pB_checkStock, &QPushButton::clicked, this, &MainWindow::on_checkStock_clicked);
-    connect(ui->pB_consumptionCurve, &QPushButton::clicked, this, &MainWindow::on_consumptionCurve_clicked);
-    connect(ui->pB_addStock, &QPushButton::clicked, this, &MainWindow::addStockToInventory);
-    connect(ui->pB_removeStock, &QPushButton::clicked, this, &MainWindow::removeStockFromInventory);
 }
 
 MainWindow::~MainWindow()
@@ -48,6 +46,7 @@ MainWindow::~MainWindow()
     camThread->quit();
     QThread::currentThread()->wait(5000);
     delete dbHandler;
+    //delete graphicsview;
 
     //delete rfid;
     //delete loadCell;
@@ -56,7 +55,7 @@ MainWindow::~MainWindow()
     //delete worker;
 }
 
-void MainWindow::on_startStopCamera_clicked()
+void MainWindow::startStopCamera_clicked()
 {
     if(!camInitialized)
     {
@@ -90,14 +89,17 @@ void MainWindow::removeStockFromInventory()
     dbHandler->removeAmountFromMaterial("stock_movements", 1, 5, 1);
 }
 
-void MainWindow::on_checkStock_clicked()
+void MainWindow::checkStock_clicked()
 {
     dbHandler->printTable("materials", {"id", "name", "stock_amount"});
 }
 
-void MainWindow::on_consumptionCurve_clicked()
+void MainWindow::consumptionCurve_clicked()
 {
-    showStatusMessage("Consumption curve clicked");
+//    dbHandler->writeToCSV("stock_movements");
+    graphicsview = new GraphicsWindow(this);
+    graphicsview->show();
+    //showStatusMessage("Consumption curve clicked");
 }
 
 void MainWindow::showStatusMessage(QString msg) 

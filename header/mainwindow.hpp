@@ -1,3 +1,5 @@
+#pragma once
+
 #include <QApplication>
 #include <QMainWindow>
 
@@ -8,6 +10,7 @@
 #include "inventorymanager.hpp"
 #include "databasehandler.hpp"
 #include "worker.hpp"
+#include "graphicsview.hpp"
 
 
 QT_BEGIN_NAMESPACE
@@ -35,16 +38,17 @@ private:
     InventoryManager *invManager;
     DatabaseHandler *dbHandler;
     Worker *worker;
+    GraphicsWindow *graphicsview;
     
     bool camRunning = false;
     bool camInitialized = false;
 
 public slots:
-    void on_startStopCamera_clicked();
+    void startStopCamera_clicked();
     void addStockToInventory();
     void removeStockFromInventory();
-    void on_checkStock_clicked();
-    void on_consumptionCurve_clicked();
+    void checkStock_clicked();
+    void consumptionCurve_clicked();
     void showStatusMessage(QString);
     void receiveImage(QImage*);
 
