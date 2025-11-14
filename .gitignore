@@ -3,3 +3,4 @@ settings.json
 .vscode
 ext_lib/*
 /ressources
+*.session.sql
