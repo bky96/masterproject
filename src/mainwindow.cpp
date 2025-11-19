@@ -99,6 +99,7 @@ void MainWindow::consumptionCurve_clicked()
 //    dbHandler->writeToCSV("stock_movements");
     graphicsview = new GraphicsWindow(this);
     graphicsview->show();
+    //graphicsview->displaySplineChart({});
     //showStatusMessage("Consumption curve clicked");
 }
 

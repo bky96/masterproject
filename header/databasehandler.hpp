@@ -17,15 +17,6 @@
 #define dbURI "user=admin password=admin host=localhost port=5432 dbname=warehouse"
 #define nameWidth 5
 
-struct InventoryTracker
-{
-    int32_t materialId;
-    int32_t userId;
-    int amount;
-    std::vector<std::time_t> timestamp;
-};
-
-
 /**
  * @brief A class that handles all the database operations
  */
