@@ -10,8 +10,11 @@
 #include <sstream>
 
 #include "pqxx/pqxx"
+#include "inventorymanager.hpp"
 
 #include <QObject>
+#include <QList>
+
 
 #define FILEPATH "../ressources/databaseTable.csv"
 #define dbURI "user=admin password=admin host=localhost port=5432 dbname=warehouse"
@@ -68,6 +71,9 @@ public:
      */
     void writeToCSV(const std::string& tableName, std::vector<std::string> columns = {});
 
+    
+    void addMaterialToList(const std::string& tableName, std::vector<std::string> columns = {});
+
     /**
      * @brief Executes a SQL query command
      * @param queryMessage The SQL query to execute
@@ -75,22 +81,37 @@ public:
     void executeQueryCommand(const std::string& queryMessage);
 
     /**
-     * @brief Adds a specified amount to the material with the given ID
+     * @brief Updates the stock amount for the material with the given ID
      * @param tableName The name of the table
      * @param materialID The id of the material
-     * @param amount The amount to add
+     * @param amount The amount to update
      * @param userID The id of the user performing the operation
      */
-    void addAmountToMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
+    void updateStockAmount(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
 
-    /**
-     * @brief Removes a specified amount from the material with the given ID
-     * @param tableName The name of the table
-     * @param materialID The id of the material
-     * @param amount The amount to remove
-     * @param userID The id of the user performing the operation
-     */
-    void removeAmountFromMaterial(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
+    template<typename T>
+    std::vector<T> getDataFromTable(const std::string& tableName, const std::string& column) {
+        if (dB_connected) {
+            std::vector<T> data;
+            try
+            {
+                pqxx::work worker(*dataBase);
+                pqxx::result result;
+                std::string query = "SELECT " + column + " FROM " + tableName;
+                result = worker.exec(query.c_str());
+                worker.commit();
+                for(auto const &row: result) {
+                    data.push_back(row[column].as<T>());
+                }
+            }
+            catch(const std::exception& e)
+            {
+                std::cerr << e.what() << '\n';
+            }
+            return data;
+        }
+        return std::vector<T>();
+    }
 
 private:
 	int32_t id;

@@ -11,7 +11,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->pB_consumptionCurve, &QPushButton::clicked, this, &MainWindow::consumptionCurve_clicked);
     connect(ui->pB_addStock, &QPushButton::clicked, this, &MainWindow::addStockToInventory);
     connect(ui->pB_removeStock, &QPushButton::clicked, this, &MainWindow::removeStockFromInventory);
-    
+
     /**
      * CAMERA
      */
@@ -37,16 +37,24 @@ MainWindow::MainWindow(QWidget *parent)
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
     connect(dbHandler, SIGNAL(statusMessage(QString)), this, SLOT(showStatusMessage(QString)));
+
+    /**
+     * GRAPHICS VIEW
+     */
+    graphicsview = new GraphicsWindow(this);
+
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
     delete camera;
-    camThread->quit();
-    QThread::currentThread()->wait(5000);
+    if(camThread->isRunning()){
+        camThread->quit();
+        QThread::currentThread()->wait(5000);
+    }
     delete dbHandler;
-    //delete graphicsview;
+    delete graphicsview;
 
     //delete rfid;
     //delete loadCell;
@@ -77,30 +85,50 @@ void MainWindow::startStopCamera_clicked()
         }
     }
 }
+
 void MainWindow::addStockToInventory()
 {
-    showStatusMessage("Add stock clicked");
-    dbHandler->addAmountToMaterial("stock_movements", 1, 10, 1);
+    if(dbHandler->isConnected()) {
+        showStatusMessage("Add stock clicked");
+        dbHandler->updateStockAmount("stock_movements", 1, 1, 1);
+    }
+    else {
+        showStatusMessage("Establish a connection to the database first.");
+    }
 }
 
 void MainWindow::removeStockFromInventory()
 {
-    showStatusMessage("Remove stock clicked");
-    dbHandler->removeAmountFromMaterial("stock_movements", 1, 5, 1);
+    if(dbHandler->isConnected()) {
+        showStatusMessage("Remove stock clicked");
+        dbHandler->updateStockAmount("stock_movements", 1, -1, 1);
+    } else {
+        showStatusMessage("Establish a connection to the database first.");
+    }
 }
 
 void MainWindow::checkStock_clicked()
 {
-    dbHandler->printTable("materials", {"id", "name", "stock_amount"});
+    if(dbHandler->isConnected()) {
+        showStatusMessage("Check stock clicked");
+        dbHandler->addMaterialToList("stock_movements");
+        dbHandler->printTable("materials", {"id", "name", "stock_amount"});
+    }
+    else {
+        showStatusMessage("Establish a connection to the database first.");
+    }
 }
 
 void MainWindow::consumptionCurve_clicked()
 {
-//    dbHandler->writeToCSV("stock_movements");
-    graphicsview = new GraphicsWindow(this);
-    graphicsview->show();
-    //graphicsview->displaySplineChart({});
-    //showStatusMessage("Consumption curve clicked");
+    if(dbHandler->isConnected()) {
+        showStatusMessage("Consumption curve clicked");
+        dbHandler->writeToCSV("stock_movements");
+        graphicsview->show();
+        graphicsview->displayChart(dbHandler);
+    } else {
+        showStatusMessage("Establish a connection to the database first.");
+    }
 }
 
 void MainWindow::showStatusMessage(QString msg) 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <chrono>
+
 #include <QApplication>
 #include <QMainWindow>
 
@@ -11,7 +13,7 @@
 #include "databasehandler.hpp"
 #include "worker.hpp"
 #include "graphicsview.hpp"
-
+#include "material.hpp"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -39,6 +41,7 @@ private:
     DatabaseHandler *dbHandler;
     Worker *worker;
     GraphicsWindow *graphicsview;
+    std::vector<Material> materialList;
     
     bool camRunning = false;
     bool camInitialized = false;

@@ -4,14 +4,22 @@
 #pragma once
 #include <QWidget>
 #include <QDialog>
-#include <QtCharts/QChart>
-#include <QtCharts/QSplineSeries>
-#include <QtCharts/QChartView>
-#include <QtGui/QPainter>
+#include <QtCharts>
+#include <QDateTime>
+// #include <QtCharts/QChart>
+// #include <QtCharts/QSplineSeries>
+// #include <QtCharts/QChartView>
+// #include <QtGui/QPainter>
+// #include <QBarCategoryAxis>
+// #include <QValueAxis>
+// #include <QDateTimeAxis>
+// #include <QAbstractAxis>
 
 #include <map>
 #include <ctime>
 #include <vector>
+
+#include "databasehandler.hpp"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { 
@@ -26,14 +34,17 @@ class GraphicsWindow: public QDialog
 public:
     GraphicsWindow(QWidget *parent = nullptr);
     ~GraphicsWindow();
-    void displaySplineChart();
+    void displayChart(DatabaseHandler* dbHandler);
     void loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values);
 
 private:
     Ui::GraphicsWindow *ui = nullptr;
     QChart* chart;
     QChartView* chartView;
-    QSplineSeries* series;
+    QDateTimeAxis* axisX;
+    QValueAxis* axisY;
+    QVBoxLayout *layout;
+    QLineSeries* series;
     std::map<std::time_t, int> chartData;
     
 signals:
