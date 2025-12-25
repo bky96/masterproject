@@ -16,11 +16,11 @@
 #include <opencv4/opencv2/imgcodecs.hpp>
 #include <opencv4/opencv2/highgui.hpp>
 
-#include "objectdetector.hpp"
+//#include "objectdetector.hpp"
 
 
 #define CLASSES_FILE "/home/burak/workspace/masterproject/ressources/classes.txt"
-#define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov5s.onnx"
+#define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov11n.onnx"
 
 /**
  * @brief A class that handles all the operations related to the camera
@@ -32,7 +32,7 @@ class Camera : public QThread
 
 private:
     QThread* detectorThread;
-    ObjectDetector* objectDetector;
+    //ObjectDetector* objectDetector;
     QImage img, detectedImg;
     QMutex mutex;
 

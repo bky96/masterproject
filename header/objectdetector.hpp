@@ -75,7 +75,7 @@ public:
      * @return The loaded neural network model
      */
     cv::dnn::Net load_net(const char* modelFile) {
-        cv::dnn::Net result = cv::dnn::readNet(modelFile);
+        cv::dnn::Net result = cv::dnn::readNetFromONNX(modelFile);
         result.setPreferableBackend(cv::dnn::DNN_BACKEND_OPENCV);
         result.setPreferableTarget(cv::dnn::DNN_TARGET_CPU);
         return result;

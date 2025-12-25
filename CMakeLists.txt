@@ -1,47 +1,63 @@
 cmake_minimum_required(VERSION 3.17)
 project(masterproject)
 
+# Policies und Standards
 cmake_policy(SET CMP0144 NEW)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts)
+# Qt finden
+find_package(Qt6 COMPONENTS Core Gui Widgets Charts REQUIRED)
 
-# Add header files
-file(GLOB HEADERS header/*.hpp)
-# Add source files
-file(GLOB SOURCES src/*.cpp)
-# Add UI files
-file(GLOB UI_FILES src/*.ui)
+# Externe Pfade
+set(ONNXRUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/onnxruntime-linux-x64-1.16.3")
 
 qt_standard_project_setup()
+
+# Dateien sammeln
+file(GLOB HEADERS header/*.hpp)
+file(GLOB SOURCES src/*.cpp)
+file(GLOB UI_FILES src/*.ui)
+
+# Executable erstellen
 qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${UI_FILES})
 
+# Subprojekte
 add_subdirectory(ext_lib/libpqxx build-pqxx)
+add_subdirectory(ext_lib/YOLOs-CPP)
 
-# Include directories
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/header)
-# Make sure generated UI headers (from UIC) are found during compile
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_BINARY_DIR}/masterproject_autogen/include)
+# Include-Verzeichnisse
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/include"
+    "${ONNXRUNTIME_DIR}/include"
+    ${CMAKE_SOURCE_DIR}/header
+    ${CMAKE_BINARY_DIR}/masterproject_autogen/include  # Für UI-Header
+)
 
-target_include_directories(${PROJECT_NAME} PRIVATE /usr/include/postgresql/14/server)
+# Abhängigkeiten finden und verlinken
+# PostgreSQL
 find_package(PostgreSQL REQUIRED)
-if(PostgreSQL_FOUND)
-    target_include_directories(${PROJECT_NAME} PRIVATE ${PostgreSQL_INCLUDE_DIRS})
-    target_link_libraries(${PROJECT_NAME} PRIVATE ${PostgreSQL_LIBRARIES})
-endif()
+target_include_directories(${PROJECT_NAME} PRIVATE ${PostgreSQL_INCLUDE_DIRS})
+target_link_libraries(${PROJECT_NAME} PRIVATE ${PostgreSQL_LIBRARIES})
 
+# Pylon
 find_package(pylon REQUIRED)
-if(pylon_FOUND)
-    target_link_libraries(${PROJECT_NAME} PRIVATE pylon::pylon)
-endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE pylon::pylon)
 
+# OpenCV
 find_package(OpenCV REQUIRED)
 target_include_directories(${PROJECT_NAME} PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${OpenCV_LIBS})
 
-
-# Example: Link libraries if needed
-target_link_libraries(${PROJECT_NAME} PRIVATE pqxx Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Charts)
+# Qt und andere Bibliotheken
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    pqxx
+    Qt6::Widgets
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Charts
+    "${ONNXRUNTIME_DIR}/lib/libonnxruntime.so"
+#    YOLO_INCLUDE_DIR  # YOLOs-CPP-Bibliothek (falls gebaut)
+)
