@@ -21,7 +21,7 @@ GraphicsWindow::GraphicsWindow(QWidget *parent): QDialog(parent) {
     axisX->setFormat("dd MMM yyyy HH:mm");
     axisX->setTitleText("Date Time");
     axisX->setTickCount(10);
-
+    
     axisY->setTitleText("Stock Amount");
     axisY->setTickCount(10);
 
@@ -47,6 +47,11 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
     series->clear();
     QStringList timestampList;
     std::vector<std::string> stockTime = dbHandler->getDataFromTable<std::string>("stock_movements", "created_at");
+    
+    if(stockTime.empty()) {
+        return;
+    }
+
     for (auto &it : stockTime) {
         timestampList << it.c_str();
         std::cout << "Timestamp: " << it << std::endl;
@@ -66,11 +71,12 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
         QTime time = QTime::fromString(dateTimeString[1].left(8), "HH:mm:ss");
         QDateTime dateTime(date, time);
         series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i]);
+        series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i+1]);
         
         minX = std::min(minX, dateTime.toMSecsSinceEpoch());
         maxX = std::max(maxX, dateTime.toMSecsSinceEpoch());
     }
-    axisX->setRange(
+     axisX->setRange(
         QDateTime::fromMSecsSinceEpoch(minX),
         QDateTime::fromMSecsSinceEpoch(maxX)
     );
@@ -80,7 +86,6 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
     );
     chart->addSeries(series);
 }
-
 
 void GraphicsWindow::loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values) {
     if(timeStamps.empty() || values.empty() || timeStamps.size() != values.size()){

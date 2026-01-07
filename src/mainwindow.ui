@@ -330,6 +330,9 @@ QGroupBox::title {
        </spacer>
       </item>
       <item>
+       <widget class="QTableWidget" name="tableWidget"/>
+      </item>
+      <item>
        <spacer name="horizontalSpacer_2">
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>
@@ -384,41 +387,6 @@ QGroupBox::title {
    </attribute>
   </widget>
   <widget class="QStatusBar" name="statusBar"/>
-  <action name="actionKeinFilter">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Kein</string>
-   </property>
-  </action>
-  <action name="actionKantendetektion">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Kantendetektion</string>
-   </property>
-  </action>
-  <action name="actionIDSCam">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>IDS</string>
-   </property>
-  </action>
-  <action name="actionBaslerCam">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="checked">
-    <bool>false</bool>
-   </property>
-   <property name="text">
-    <string>Basler</string>
-   </property>
-  </action>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <resources/>

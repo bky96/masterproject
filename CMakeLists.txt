@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOUIC ON)
 
 # Qt finden
-find_package(Qt6 COMPONENTS Core Gui Widgets Charts REQUIRED)
+find_package(Qt6 COMPONENTS Core Gui Widgets Charts PrintSupport REQUIRED)
 
 # Externe Pfade
 set(ONNXRUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/onnxruntime-linux-x64-1.16.3")
@@ -21,8 +21,11 @@ file(GLOB HEADERS header/*.hpp)
 file(GLOB SOURCES src/*.cpp)
 file(GLOB UI_FILES src/*.ui)
 
+file(GLOB QCP_SOURCES ext_lib/QCustomplot/*.cpp)
+file(GLOB QCP_HEADERS ext_lib/QCustomplot/*.h)
+
 # Executable erstellen
-qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${UI_FILES})
+qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${QCP_SOURCES} ${QCP_HEADERS} ${UI_FILES})
 
 # Subprojekte
 add_subdirectory(ext_lib/libpqxx build-pqxx)
@@ -30,6 +33,7 @@ add_subdirectory(ext_lib/YOLOs-CPP)
 
 # Include-Verzeichnisse
 target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/QCustomplot"
     "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/include"
     "${ONNXRUNTIME_DIR}/include"
     ${CMAKE_SOURCE_DIR}/header
@@ -58,6 +62,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Charts
+    Qt6::PrintSupport
     "${ONNXRUNTIME_DIR}/lib/libonnxruntime.so"
 #    YOLO_INCLUDE_DIR  # YOLOs-CPP-Bibliothek (falls gebaut)
 )
