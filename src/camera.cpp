@@ -1,5 +1,4 @@
 #include "camera.hpp"
-#include "det/YOLO11.hpp"
 
 Camera::Camera(QObject* parent) : QThread(parent) {
 }

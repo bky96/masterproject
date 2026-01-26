@@ -16,8 +16,7 @@
 #include <opencv4/opencv2/imgcodecs.hpp>
 #include <opencv4/opencv2/highgui.hpp>
 
-//#include "objectdetector.hpp"
-
+#include "det/YOLO11.hpp"
 
 #define CLASSES_FILE "/home/burak/workspace/masterproject/ressources/classes.txt"
 #define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov11n.onnx"

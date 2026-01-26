@@ -1,4 +1,7 @@
-// #ifndef CONTROLLER_HPP
+// DEPRECATED FILE
+// MIGHT DELETE LATER 
+
+//#ifndef CONTROLLER_HPP
 // #define CONTROLLER_HPP
 
 // #include <iostream>

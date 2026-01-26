@@ -26,6 +26,19 @@
 class DatabaseHandler: public QObject {
     Q_OBJECT
 
+private:
+	int32_t id;
+    pqxx::connection* dataBase;
+    bool dB_connected;
+
+    /**
+     * @brief Prints element in a table like structure
+     * @param t The element to print
+     */
+    template<typename T> QString printTableElement(T t) {
+        return QString(t.c_str());
+    }
+
 public:
     /**
      * @brief Constructs a DatabaseHandler object
@@ -111,19 +124,6 @@ public:
             return data;
         }
         return std::vector<T>();
-    }
-
-private:
-	int32_t id;
-    pqxx::connection* dataBase;
-    bool dB_connected;
-
-    /**
-     * @brief Prints element in a table like structure
-     * @param t The element to print
-     */
-    template<typename T> QString printTableElement(T t) {
-        return QString(t.c_str());
     }
 
 public slots:

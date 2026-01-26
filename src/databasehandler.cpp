@@ -169,7 +169,7 @@ void DatabaseHandler::addMaterialToList(const std::string& tableName, std::vecto
     if (dB_connected) {
         std::vector<double> amount;
         std::vector<std::string> timestamp;
-        //Material mat;
+
         try {
             pqxx::work worker(*dataBase);
             pqxx::result result;

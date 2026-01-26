@@ -9,7 +9,6 @@
 #include "camera.hpp"
 #include "rfid.hpp"
 #include "loadcell.hpp"
-#include "inventorymanager.hpp"
 #include "databasehandler.hpp"
 #include "worker.hpp"
 #include "graphicsview.hpp"
@@ -25,10 +24,6 @@ class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
-public:
-    explicit MainWindow(QWidget *parent = nullptr);
-    ~MainWindow();
-
 private:
     QThread *camThread, *mainThread;
     QImage videoPlayerImage;
@@ -37,14 +32,16 @@ private:
     Camera *camera;
     RFID *rfid;
     LoadCell *loadCell;
-    InventoryManager *invManager;
     DatabaseHandler *dbHandler;
     Worker *worker;
     GraphicsWindow *graphicsview;
-    std::vector<Material> materialList;
     
     bool camRunning = false;
     bool camInitialized = false;
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
 
 public slots:
     void startStopCamera_clicked();

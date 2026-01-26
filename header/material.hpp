@@ -1,37 +1,40 @@
-#include <iostream>
-#include <utility>
-#include <string>
-#include <vector>
-#include <ctime>
-#include <chrono>
+// CURRENTLY NOT IN USE / DEPRECATED
+// MIGHT DELETE LATER
 
-struct StockMovement {
-    std::string timestamp;
-    int amount;
-};
+// #include <iostream>
+// #include <utility>
+// #include <string>
+// #include <vector>
+// #include <ctime>
+// #include <chrono>
 
-class Material {
-private:
-    int id;
-    std::string name;
-    int stockAmount;
-    std::vector<StockMovement>movement = {};
+// struct StockMovement {
+//     std::string timestamp;
+//     int amount;
+// };
 
-public:
-    Material();
-    ~Material();
-    Material(int id, std::string name, int stockAmount, std::vector<StockMovement> movement);
+// class Material {
+// private:
+//     int id;
+//     std::string name;
+//     int stockAmount;
+//     std::vector<StockMovement>movement = {};
 
-    int getId();
-    void setId(int id);
+// public:
+//     Material();
+//     ~Material();
+//     Material(int id, std::string name, int stockAmount, std::vector<StockMovement> movement);
 
-    std::string getName();
-    void setName(std::string name);
+//     int getId();
+//     void setId(int id);
 
-    int getStockAmount();
-    void setStockAmount(int stockAmount);
+//     std::string getName();
+//     void setName(std::string name);
 
-    std::vector<StockMovement> getMovement();
-    void setMovement(const std::vector<StockMovement> movement);
+//     int getStockAmount();
+//     void setStockAmount(int stockAmount);
 
-};
+//     std::vector<StockMovement> getMovement();
+//     void setMovement(const std::vector<StockMovement> movement);
+
+// };

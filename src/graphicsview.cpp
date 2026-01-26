@@ -71,7 +71,9 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
         QTime time = QTime::fromString(dateTimeString[1].left(8), "HH:mm:ss");
         QDateTime dateTime(date, time);
         series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i]);
-        series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i+1]);
+        
+        if(i + 1 < stockAmount.size())
+            series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i+1]);
         
         minX = std::min(minX, dateTime.toMSecsSinceEpoch());
         maxX = std::max(maxX, dateTime.toMSecsSinceEpoch());

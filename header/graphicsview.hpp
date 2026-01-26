@@ -31,12 +31,6 @@ class GraphicsWindow: public QDialog
 {
     Q_OBJECT
 
-public:
-    GraphicsWindow(QWidget *parent = nullptr);
-    ~GraphicsWindow();
-    void displayChart(DatabaseHandler* dbHandler);
-    void loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values);
-
 private:
     Ui::GraphicsWindow *ui = nullptr;
     QChart* chart;
@@ -47,6 +41,12 @@ private:
     QLineSeries* series;
     std::map<std::time_t, int> chartData;
     
+public:
+    GraphicsWindow(QWidget *parent = nullptr);
+    ~GraphicsWindow();
+    void displayChart(DatabaseHandler* dbHandler);
+    void loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values);
+
 signals:
 
 public slots:
