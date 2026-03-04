@@ -32,6 +32,24 @@ services:
     ports:
       - 8080:8080
 
+  mqtt-broker:
+    image: eclipse-mosquitto
+    container_name: mosquitto
+    volumes:
+      - ./config:/mosquitto/config
+      - ./data:/mosquitto/data
+      - ./log:/mosquitto/log
+    ports:
+      - 1885:1883
+      - 9005:9001
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
 volumes:
   pgdata:
+
+networks:
+  default:
+    name: mqtt5-network
   

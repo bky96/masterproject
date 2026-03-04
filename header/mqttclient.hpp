@@ -1,0 +1,35 @@
+#ifndef MQTTCLIENT_HPP
+#define MQTTCLIENT_HPP
+
+#include <cctype>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <string>
+#include <thread>
+
+#include "mqtt/async_client.h"
+
+
+class MQTTClient {
+    private:
+        std::string url;
+        std::string clientId;
+        std::string topic;
+
+        mqtt::async_client* client;
+        mqtt::connect_options connOpts = mqtt::connect_options_builder().keep_alive_interval(std::chrono::seconds(45)).clean_session().finalize();
+
+        void establishConnection();
+
+    public:
+        MQTTClient();
+        MQTTClient(const std::string& url, const std::string &clientId, const std::string &topic);
+        ~MQTTClient();
+
+        void consumeMessage();
+    
+};
+
+#endif // MQTTCLIENT_HPP

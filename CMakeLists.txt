@@ -13,6 +13,7 @@ find_package(Qt6 COMPONENTS Core Gui Widgets Charts PrintSupport REQUIRED)
 
 # Externe Pfade
 set(ONNXRUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/onnxruntime-linux-x64-1.16.3")
+list(APPEND CMAKE_PREFIX_PATH "")
 
 qt_standard_project_setup()
 
@@ -41,6 +42,10 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 # Abhängigkeiten finden und verlinken
+# Paho MQTT C++ Client
+find_package(PahoMqttCpp REQUIRED)
+target_link_libraries(${PROJECT_NAME} PRIVATE PahoMqttCpp::paho-mqttpp3 PahoMqttCpp::paho-mqtt3as)
+
 # PostgreSQL
 find_package(PostgreSQL REQUIRED)
 target_include_directories(${PROJECT_NAME} PRIVATE ${PostgreSQL_INCLUDE_DIRS})
