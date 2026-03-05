@@ -2,28 +2,45 @@
 #define LOAD_CELL_HPP
 
 #include <iostream>
+#include <QThread>
+#include "mqttclient.hpp"
+
+#define MQTT_URL "mqtt://localhost:1885"
+#define LOADCELL_CLIENTID "loadCellClient"
+#define LOADCELL_TOPIC "regal/esp32_01/status"
 
 /**
  * @brief A class that handles all the operations related to the load cell
  */
-class LoadCell {
+class LoadCell: public QThread {
+    Q_OBJECT
+
 private:
+    MQTTClient* client;
 
 public:
     /**
      * @brief Constructs a LoadCell object
      */
-    LoadCell();
+    LoadCell(QObject* parent = nullptr);
 
     /**
      * @brief Destroys a LoadCell object
      */
     ~LoadCell();
 
+    void run() override;
+
     /**
      * @brief Reads the weight from the load cell
      */
     void readWeight();
+
+public slots:
+    void clientMessage(QString msg);
+
+signals:
+    void loadcellMessage(QString);
 };
 
 #endif // LOAD_CELL_HPP

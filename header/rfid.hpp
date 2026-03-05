@@ -2,27 +2,45 @@
 #define RFID_HPP
 
 #include <iostream>
+#include <QThread>
+#include "mqttclient.hpp"
+
+#define MQTT_URL "mqtt://localhost:1885"
+#define RFID_CLIENTID "rfidClient"
+#define RFID_TOPIC "F5"
+
 /**
  * @brief A class that handles all the operations related to RFID
  */
-class RFID {
+class RFID: public QThread {
+    Q_OBJECT
+
 private:    
+    MQTTClient* client;
 
 public:
     /**
      * @brief Constructs an RFID object
      */
-    RFID();
+    RFID(QObject* parent = nullptr);
 
     /**
      * @brief Destroys an RFID object
      */
     ~RFID();
 
+    void run() override;
+
     /**
      * @brief Method to start scanning for Tags
      */
     void readTag();
+
+public slots:
+    void clientMessage(QString msg);
+
+signals:
+    void rfidMessage(QString);
 };
 
 #endif // RFID_HPP

@@ -10,26 +10,40 @@
 #include <thread>
 
 #include "mqtt/async_client.h"
+#include <QObject>
 
+class MQTTClient : public QObject {
 
-class MQTTClient {
-    private:
-        std::string url;
-        std::string clientId;
-        std::string topic;
+    Q_OBJECT
 
-        mqtt::async_client* client;
-        mqtt::connect_options connOpts = mqtt::connect_options_builder().keep_alive_interval(std::chrono::seconds(45)).clean_session().finalize();
+private:
+    std::string url;
+    std::string clientId;
+    std::string topic;
 
-        void establishConnection();
+    mqtt::async_client* client;
+    mqtt::connect_options connOpts = mqtt::connect_options_builder().keep_alive_interval(std::chrono::seconds(45)).clean_session().finalize();
 
-    public:
-        MQTTClient();
-        MQTTClient(const std::string& url, const std::string &clientId, const std::string &topic);
-        ~MQTTClient();
+    void establishConnection();
 
-        void consumeMessage();
-    
+public:
+    MQTTClient();
+    MQTTClient(const std::string& url, const std::string &clientId, const std::string &topic);
+    ~MQTTClient();
+
+    void consumeMessage(const std::string& exitMessage);
+
+public slots:
+    // void startConsuming() {
+    //     consumeMessage("EXIT");
+    // }
+
+    // void stopConsuming() {
+    //     client->stop_consuming();
+    // }
+
+signals:
+    void mqttMessage(QString);
 };
 
 #endif // MQTTCLIENT_HPP

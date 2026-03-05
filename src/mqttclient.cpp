@@ -2,14 +2,12 @@
 
 MQTTClient::MQTTClient() {
     client = new mqtt::async_client(url, clientId);
-    client->connect(connOpts);
     establishConnection();
 }
 
 MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::string &topic):
 url(url), clientId(clientId), topic(topic) {
     client = new mqtt::async_client(url, clientId);
-    client->connect(connOpts);
     establishConnection();
 }
 
@@ -22,23 +20,22 @@ MQTTClient::~MQTTClient() {
 
 void MQTTClient::establishConnection() {
     try {
-        std::cout << "Connecting to the MQTT Server ..." << std::endl;
+        emit mqttMessage("Connecting to the MQTT Server ...");
         mqtt::connect_response response = client->connect(connOpts)->get_connect_response();
-        std::cout << "CONNECTED!" << std::endl;
+        emit mqttMessage("CONNECTED!");
         if(!response.is_session_present()) {
-            std::cout << "No session present. Subscribing to topic '" << topic << "'..." << std::endl;
+            emit mqttMessage("No session present. Subscribing to topic '" + QString::fromStdString(topic) + "'...");
             client->subscribe(topic, 1);
-            std::cout << "SUBSCRIBED!" << std::endl;
-            consumeMessage();
+            emit mqttMessage("SUBSCRIBED");
         } else {
-            std::cout << "Session present. Skipping subscription!" << std::endl;
+            emit mqttMessage("Session present. Skipping subscription!");
         }
     } catch (const mqtt::exception& e) {
         std::cerr << e.what() << std::endl;
     }
 }
 
-void MQTTClient::consumeMessage() {
+void MQTTClient::consumeMessage(const std::string& exitMessage) {
     if(!client->is_connected()) {
         std::cerr << "Client is not connected! Establish connection first" << std::endl;
         return;
@@ -50,16 +47,14 @@ void MQTTClient::consumeMessage() {
             auto msg = client->consume_message();
             
             if(msg) {
-                if(msg->get_topic() == topic && msg->to_string() == "exit") {
-                    std::cout << "Exit message received. Exiting ..." << std::endl;
+                if(msg->get_topic() == topic && msg->to_string() == exitMessage) {
+                    emit mqttMessage("Exit message received. \n At topic " + QString::fromStdString(msg->get_topic()));
                     break;
                 }
-                
-                std::cout << "Received message: " << std::endl 
-                << msg->get_topic() << ": " << msg->to_string() << std::endl;
+                emit mqttMessage("Received message: \n" + QString::fromStdString(msg->get_topic()) + ": \t" + QString::fromStdString(msg->to_string()));
             }
             else if(!client->is_connected()) {
-                std::cout << "Lost connection" << std::endl;
+                emit mqttMessage("Lost connection");
                 break;
             }
         }        
