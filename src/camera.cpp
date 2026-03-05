@@ -24,7 +24,7 @@ void Camera::run() {
         emit initialized(false);
         return;
     }
-    emit statusMessage("Camera initialized!");
+    emit cameraMessage("Camera initialized!");
     emit initialized(true);
     runBaslerCamera();
 }
@@ -36,7 +36,7 @@ int Camera::initializeBaslerCamera() {
     }
     catch(Pylon::GenericException e)
     {
-        emit statusMessage("Error initializing camera: " + QString::fromStdString(e.GetDescription()));
+        emit cameraMessage("Error initializing camera: " + QString::fromStdString(e.GetDescription()));
         std::cerr << "Kamera konnte nicht geoeffnet werden: " << e.what() << std::endl;
         return -1;
     }
@@ -56,8 +56,8 @@ void Camera::runBaslerCamera() {
         GenApi::INodeMap& nodemap = camera->GetNodeMap();
         Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
         Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "Gain").SetValue(20.0);
-        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(14000.0);
+        Pylon::CFloatParameter(nodemap, "Gain").SetValue(15.0);
+        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3600.0);
 
         while (camera->IsGrabbing())
         {
@@ -81,6 +81,8 @@ void Camera::runBaslerCamera() {
                 int bytesPerPixel = 1;
                 uint64_t bytesPerLine = width * bytesPerPixel;
                 imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
+                //Create ROI-Image for workspace
+                
                 cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0,0,cv::INTER_LINEAR);
                 cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2BGR);
                 std::vector<Detection> detections = detector.detect(imgMatrix,0.9f);
@@ -173,10 +175,10 @@ void Camera::runEmulationCamera() {
 
 void Camera::startCamera() {
     stopCam = false;
-    emit statusMessage("Starting camera...");
+    emit cameraMessage("Starting camera...");
 }
 
 void Camera::stopCamera() {
     stopCam = true;
-    emit statusMessage("Stopping camera...");
+    emit cameraMessage("Stopping camera...");
 }

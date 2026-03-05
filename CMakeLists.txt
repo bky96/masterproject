@@ -22,11 +22,11 @@ file(GLOB HEADERS header/*.hpp)
 file(GLOB SOURCES src/*.cpp)
 file(GLOB UI_FILES src/*.ui)
 
-file(GLOB QCP_SOURCES ext_lib/QCustomplot/*.cpp)
-file(GLOB QCP_HEADERS ext_lib/QCustomplot/*.h)
+#file(GLOB QCP_SOURCES ext_lib/QCustomplot/*.cpp)
+#file(GLOB QCP_HEADERS ext_lib/QCustomplot/*.h)
 
 # Executable erstellen
-qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${QCP_SOURCES} ${QCP_HEADERS} ${UI_FILES})
+qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${UI_FILES}) #${QCP_SOURCES} ${QCP_HEADERS}
 
 # Subprojekte
 add_subdirectory(ext_lib/libpqxx build-pqxx)
@@ -34,7 +34,7 @@ add_subdirectory(ext_lib/YOLOs-CPP)
 
 # Include-Verzeichnisse
 target_include_directories(${PROJECT_NAME} PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/QCustomplot"
+    #"${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/QCustomplot"
     "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/include"
     "${ONNXRUNTIME_DIR}/include"
     ${CMAKE_SOURCE_DIR}/header

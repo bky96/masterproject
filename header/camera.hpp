@@ -18,8 +18,8 @@
 
 #include "det/YOLO11.hpp"
 
-#define CLASSES_FILE "/home/burak/workspace/masterproject/ressources/classes.txt"
-#define MODEL_FILE "/home/burak/workspace/masterproject/ressources/yolov11n.onnx"
+#define CLASSES_FILE "/home/burak/workspace/masterproject/resources/classes.txt"
+#define MODEL_FILE "/home/burak/workspace/masterproject/resources/yolov11n.onnx"
 
 /**
  * @brief A class that handles all the operations related to the camera
@@ -94,7 +94,7 @@ public slots:
 
 signals:
     void sendImage(QImage*);
-    void statusMessage(QString);
+    void cameraMessage(QString);
     void initialized(bool);
 };
 
