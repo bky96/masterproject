@@ -4,3 +4,5 @@ settings.json
 ext_lib/*
 /ressources
 *.session.sql
+*.sh
+*.txt
