@@ -7,6 +7,7 @@
 
 //LOCAL INCLUDES
 #include "camera.hpp"
+#include "logisticagent.hpp"
 #include "rfid.hpp"
 #include "loadcell.hpp"
 #include "databasehandler.hpp"
@@ -26,20 +27,13 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 private:
-    QThread *camThread, *mainThread, *rfidThread, *loadCellThread;
-    QImage videoPlayerImage;
-
+    QThread *mainThread, *agentThread;
+    
     Ui::MainWindow *ui;
-    Camera *camera;
-    RFID *rfid;
-    LoadCell *loadCell;
+    LogisticAgent* agent;
     DatabaseHandler *dbHandler;
-    Worker *worker;
     GraphicsWindow *graphicsview;
     PredictionModule *predModule;
-
-    bool camRunning = false;
-    bool camInitialized = false;
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
@@ -52,10 +46,8 @@ public slots:
     void checkStock_clicked();
     void consumptionCurve_clicked();
     void showStatusMessage(QString);
-    void receiveImage(QImage*);
+    void displayImage(QImage*);
 
 signals:
-    void startCamera();
-    void stopCamera();
 
 };
