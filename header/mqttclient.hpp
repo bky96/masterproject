@@ -24,14 +24,13 @@ private:
     mqtt::async_client* client;
     mqtt::connect_options connOpts = mqtt::connect_options_builder().keep_alive_interval(std::chrono::seconds(45)).clean_session().finalize();
 
-    void establishConnection();
-
 public:
     MQTTClient();
     MQTTClient(const std::string& url, const std::string &clientId, const std::string &topic);
     ~MQTTClient();
 
     void consumeMessage(const std::string& exitMessage);
+    bool establishConnection();
 
 public slots:
     // void startConsuming() {

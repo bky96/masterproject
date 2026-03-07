@@ -6,6 +6,7 @@
 #include <QThread>
 #include <QString>
 #include <QImage>
+#include <QMutex>
 
 #include "camera.hpp"
 #include "rfid.hpp"
@@ -32,11 +33,14 @@ private:
     RFID *rfid;
     LoadCell *loadCell;
     QThread *camThread, *rfidThread, *loadCellThread;
-    
-    QImage videoPlayerImage;
+    QMutex mutex;
 
-    bool camRunning;
-    bool camInitialized;
+    bool camActive, camInitialized, responseState, rfidActive, loadcellActive;
+
+    bool executeIdleState();
+    bool executeScanningState();
+    bool executeProcessingState();
+    bool executeErrorState();
 
 public:
     /** @brief Constructs a Agent */
@@ -45,13 +49,17 @@ public:
     /** @brief Destroys the Agent */
     ~LogisticAgent();
 
-    void updateState();
+    void startUpdating();
+
+    void run() override;
 
 public slots:
     void sensorMessage(QString msg);
+    void receiveImage(QImage *img);
     
 signals:
     void agentMessage(QString);
+    void sendImage(QImage *img);
 };
 
 #endif // LOGISTICAGENT_HPP

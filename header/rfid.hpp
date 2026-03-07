@@ -17,6 +17,7 @@ class RFID: public QThread {
 
 private:    
     MQTTClient* client;
+    bool clientConnected;
 
 public:
     /**
@@ -41,6 +42,7 @@ public slots:
 
 signals:
     void rfidMessage(QString);
+    void isActive(bool);
 };
 
 #endif // RFID_HPP

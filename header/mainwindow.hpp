@@ -3,17 +3,13 @@
 #include <chrono>
 
 #include <QApplication>
+#include <QImage>
 #include <QMainWindow>
 
 //LOCAL INCLUDES
-#include "camera.hpp"
 #include "logisticagent.hpp"
-#include "rfid.hpp"
-#include "loadcell.hpp"
 #include "databasehandler.hpp"
-#include "worker.hpp"
 #include "graphicsview.hpp"
-#include "material.hpp"
 #include "predictionmodule.hpp"
 
 QT_BEGIN_NAMESPACE
@@ -28,6 +24,8 @@ class MainWindow : public QMainWindow
 
 private:
     QThread *mainThread, *agentThread;
+    
+    QImage videoPlayerImage;
     
     Ui::MainWindow *ui;
     LogisticAgent* agent;

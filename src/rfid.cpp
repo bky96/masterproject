@@ -7,17 +7,22 @@ RFID::RFID(QObject* parent): QThread(parent) {
 
 RFID::~RFID() {
     std::cout << "RFID destroyed!" << std::endl;
-    client->disconnect();
     delete client;
 }
 
 void RFID::run() {
-    client->consumeMessage("EXIT");
+    clientConnected = client->establishConnection();
+    if(clientConnected) {
+        emit isActive(true);
+        client->consumeMessage("EXIT");
+        emit isActive(false);
+    } else {
+        emit rfidMessage("Failed to connect to MQTT Server!");
+    } 
 }
 
 void RFID::readTag() {}
 
 void RFID::clientMessage(QString msg) {
-    emit rfidMessage(msg);
-    emit rfidMessage("=================================");
+    emit rfidMessage("(RFID)\t" + msg);
 }

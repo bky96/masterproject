@@ -20,7 +20,7 @@ MainWindow::MainWindow(QWidget *parent)
     agent->moveToThread(agentThread);
     connect(agentThread, &QThread::finished, agent, &QThread::quit);
     connect(agent, SIGNAL(agentMessage(QString)), this, SLOT(showStatusMessage(QString)));
-    connect(agent, SIGNAL())
+    connect(agent, SIGNAL(sendImage(QImage*)), this, SLOT(displayImage(QImage*)));
     agentThread->start();
 
     /** DATABASE HANDLER */
@@ -31,58 +31,52 @@ MainWindow::MainWindow(QWidget *parent)
     /* GRAPHICS VIEW */
     graphicsview = new GraphicsWindow(this);
 
+    // START WAREHOUSE AGENT
+    agent->start();
 }
 
 MainWindow::~MainWindow() {
-    delete ui;
-    delete camera;
-    if(camThread->isRunning()){
-        camThread->quit();
-        QThread::currentThread()->wait(5000);
-    }
-    delete rfid;
-    delete loadCell;
+    agentThread->quit();
+    agentThread->wait();
+    delete agent;
     delete dbHandler;
     delete graphicsview;
-    
-    //delete invManager;
-    //delete dbHandler;
-    //delete worker;
+    delete ui;
 }
 
-void MainWindow::startStopCamera_clicked() {
-    if(!camInitialized) {
-        camera->start();
-    } else {
-        if(!camRunning) {
-            ui->pB_startStopCam->setText("Stop Camera");
-            camRunning = true;
-            emit startCamera();
-        } else {
-            ui->pB_startStopCam->setText("Start Camera");
-            camRunning = false;
-            emit stopCamera();
-        }
-    }
-}
+ void MainWindow::startStopCamera_clicked() {
+//     if(!camInitialized) {
+//         camera->start();
+//     } else {
+//         if(!camRunning) {
+//             ui->pB_startStopCam->setText("Stop Camera");
+//             camRunning = true;
+//             emit startCamera();
+//         } else {
+//             ui->pB_startStopCam->setText("Start Camera");
+//             camRunning = false;
+//             emit stopCamera();
+//         }
+//     }
+ }
 
-void MainWindow::addStockToInventory() {
-    if(dbHandler->isConnected()) {
-        showStatusMessage("Add stock clicked");
-        dbHandler->updateStockAmount("stock_movements", 1, 1, 1);
-    } else {
-        showStatusMessage("Establish a connection to the database first.");
-    }
-}
+ void MainWindow::addStockToInventory() {
+//     if(dbHandler->isConnected()) {
+//         showStatusMessage("Add stock clicked");
+//         dbHandler->updateStockAmount("stock_movements", 1, 1, 1);
+//     } else {
+//         showStatusMessage("Establish a connection to the database first.");
+//     }
+ }
 
-void MainWindow::removeStockFromInventory() {
-    if(dbHandler->isConnected()) {
-        showStatusMessage("Remove stock clicked");
-        dbHandler->updateStockAmount("stock_movements", 1, -1, 1);
-    } else {
-        showStatusMessage("Establish a connection to the database first.");
-    }
-}
+ void MainWindow::removeStockFromInventory() {
+//     if(dbHandler->isConnected()) {
+//         showStatusMessage("Remove stock clicked");
+//         dbHandler->updateStockAmount("stock_movements", 1, -1, 1);
+//     } else {
+//         showStatusMessage("Establish a connection to the database first.");
+//     }
+ }
 
 void MainWindow::checkStock_clicked() {
     if(dbHandler->isConnected()) {
@@ -106,7 +100,7 @@ void MainWindow::consumptionCurve_clicked() {
 }
 
 void MainWindow::showStatusMessage(QString msg) {
-    QString str = " => " + msg;
+    QString str = msg;
     ui->tE_statusMessage->appendPlainText(str);
 }
 

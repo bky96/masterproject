@@ -2,36 +2,33 @@
 
 MQTTClient::MQTTClient() {
     client = new mqtt::async_client(url, clientId);
-    establishConnection();
 }
 
 MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::string &topic):
 url(url), clientId(clientId), topic(topic) {
     client = new mqtt::async_client(url, clientId);
-    establishConnection();
 }
 
 MQTTClient::~MQTTClient() {
-    std::cout << "Disconnecting from the MQTT Server ..." << std::endl;
     client->disconnect();
-    std::cout << "DISCONNECTED!" << std::endl;
+    std::cout << "DISCONNECTED from the MQTT Server!" << std::endl;
     delete client;
 }
 
-void MQTTClient::establishConnection() {
+bool MQTTClient::establishConnection() {
     try {
-        emit mqttMessage("Connecting to the MQTT Server ...");
         mqtt::connect_response response = client->connect(connOpts)->get_connect_response();
-        emit mqttMessage("CONNECTED!");
+        std::cout << "CONNECTED to the MQTT Server ..." << std::endl;
         if(!response.is_session_present()) {
-            emit mqttMessage("No session present. Subscribing to topic '" + QString::fromStdString(topic) + "'...");
             client->subscribe(topic, 1);
-            emit mqttMessage("SUBSCRIBED");
+            std::cout << "SUBSCRIBED to topic '" << topic << "'..." << std::endl;
         } else {
-            emit mqttMessage("Session present. Skipping subscription!");
+            std::cout << "Session present. Skipping subscription!" << std::endl;
         }
+        return true;
     } catch (const mqtt::exception& e) {
         std::cerr << e.what() << std::endl;
+        return false;
     }
 }
 
@@ -48,13 +45,13 @@ void MQTTClient::consumeMessage(const std::string& exitMessage) {
             
             if(msg) {
                 if(msg->get_topic() == topic && msg->to_string() == exitMessage) {
-                    emit mqttMessage("Exit message received. \n At topic " + QString::fromStdString(msg->get_topic()));
+                    std::cout << "Exit message received.\nAt topic " << msg->get_topic() << std::endl;
                     break;
                 }
-                emit mqttMessage("Received message: \n" + QString::fromStdString(msg->get_topic()) + ": \t" + QString::fromStdString(msg->to_string()));
+                emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
             }
             else if(!client->is_connected()) {
-                emit mqttMessage("Lost connection");
+                std::cout << "Lost connection" << std::endl;
                 break;
             }
         }        

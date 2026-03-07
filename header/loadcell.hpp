@@ -17,6 +17,7 @@ class LoadCell: public QThread {
 
 private:
     MQTTClient* client;
+    bool clientConnected;
 
 public:
     /**
@@ -35,12 +36,13 @@ public:
      * @brief Reads the weight from the load cell
      */
     void readWeight();
-
+    
 public slots:
     void clientMessage(QString msg);
 
 signals:
     void loadcellMessage(QString);
+    void isActive(bool);
 };
 
 #endif // LOAD_CELL_HPP
