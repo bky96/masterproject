@@ -35,8 +35,11 @@ private:
     QThread *camThread, *rfidThread, *loadCellThread;
     QMutex mutex;
 
-    bool camActive, camInitialized, responseState, rfidActive, loadcellActive;
-
+    int detectedAmounts;
+    bool agentActive, camActive, rfidActive, loadcellActive;
+    bool stopAgent, responseState;
+    bool camInitialized, rfidInitialized, loadcellInitialized; 
+    
     bool executeIdleState();
     bool executeScanningState();
     bool executeProcessingState();
@@ -56,10 +59,17 @@ public:
 public slots:
     void sensorMessage(QString msg);
     void receiveImage(QImage *img);
+    void receiveDetection(int amount);
     
 signals:
+    void sendAgentState(QString);
     void agentMessage(QString);
     void sendImage(QImage *img);
+    void startConsumingRFID(const std::string& exitMessage);
+    void startConsumingLoadCell(const std::string& exitMessage);
+    void startCamera();
+    void stopCamera();
+    void shootImage();
 };
 
 #endif // LOGISTICAGENT_HPP

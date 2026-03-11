@@ -4,8 +4,8 @@
 #include <iostream>
 #include <QThread>
 #include "mqttclient.hpp"
-
 #define MQTT_URL "mqtt://localhost:1885"
+//#define MQTT_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define RFID_TOPIC "F5"
 
@@ -39,9 +39,11 @@ public:
 
 public slots:
     void clientMessage(QString msg);
+    void startConsuming(const std::string& exitMessage);
 
 signals:
     void rfidMessage(QString);
+    void isInitialized(bool);
     void isActive(bool);
 };
 

@@ -43,9 +43,12 @@ private:
     bool isCamInitialized = false;
     bool stopCam = false;
 
+    int initializeResponse;
+
     std::vector<std::string> classes;
     cv::dnn::Net net;
-    
+    cv::VideoCapture webcam;
+
 public:
     /**
      * @brief Constructs a Camera object
@@ -84,18 +87,25 @@ public:
 
     /**
      * @brief Initializes and starts the Basler camera
-     * @return 0 if successful, error code if not
+     * @return true if successful, false if not
      */
-    int initializeBaslerCamera();
+    bool initializeBaslerCamera();
+
+    //TEST FUNCTIONS
+    void captureWebcamImage();
+    void runWebcam();
 
 public slots:
     void startCamera();
     void stopCamera();
+    void shootImage();
 
 signals:
+    void sendDetectedAmount(int);
     void sendImage(QImage*);
     void cameraMessage(QString);
-    void initialized(bool);
+    void isInitialized(bool);
+    void isActive(bool);
 };
 
 #endif // CAMERA_HPP

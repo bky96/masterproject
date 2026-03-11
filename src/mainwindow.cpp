@@ -10,9 +10,6 @@ MainWindow::MainWindow(QWidget *parent)
     QThread::currentThread()->setObjectName("Main Thread");
     connect(ui->pB_checkStock, &QPushButton::clicked, this, &MainWindow::checkStock_clicked);
     connect(ui->pB_consumptionCurve, &QPushButton::clicked, this, &MainWindow::consumptionCurve_clicked);
-    connect(ui->pB_addStock, &QPushButton::clicked, this, &MainWindow::addStockToInventory);
-    connect(ui->pB_removeStock, &QPushButton::clicked, this, &MainWindow::removeStockFromInventory);
-
     /** LOGISTIC AGENT */
     agent = new LogisticAgent();
     agentThread = new QThread();
@@ -21,6 +18,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(agentThread, &QThread::finished, agent, &QThread::quit);
     connect(agent, SIGNAL(agentMessage(QString)), this, SLOT(showStatusMessage(QString)));
     connect(agent, SIGNAL(sendImage(QImage*)), this, SLOT(displayImage(QImage*)));
+    connect(agent, SIGNAL(sendAgentState(QString)), this, SLOT(updateAgentState(QString)));
     agentThread->start();
 
     /** DATABASE HANDLER */
@@ -31,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     /* GRAPHICS VIEW */
     graphicsview = new GraphicsWindow(this);
 
-    // START WAREHOUSE AGENT
+    // START WAREHOUSE AGENTs
     agent->start();
 }
 
@@ -44,7 +42,7 @@ MainWindow::~MainWindow() {
     delete ui;
 }
 
- void MainWindow::startStopCamera_clicked() {
+// void MainWindow::startStopCamera_clicked() {
 //     if(!camInitialized) {
 //         camera->start();
 //     } else {
@@ -58,25 +56,25 @@ MainWindow::~MainWindow() {
 //             emit stopCamera();
 //         }
 //     }
- }
+// }
 
- void MainWindow::addStockToInventory() {
+// void MainWindow::addStockToInventory() {
 //     if(dbHandler->isConnected()) {
 //         showStatusMessage("Add stock clicked");
 //         dbHandler->updateStockAmount("stock_movements", 1, 1, 1);
 //     } else {
 //         showStatusMessage("Establish a connection to the database first.");
 //     }
- }
+// }
 
- void MainWindow::removeStockFromInventory() {
+// void MainWindow::removeStockFromInventory() {
 //     if(dbHandler->isConnected()) {
 //         showStatusMessage("Remove stock clicked");
 //         dbHandler->updateStockAmount("stock_movements", 1, -1, 1);
 //     } else {
 //         showStatusMessage("Establish a connection to the database first.");
 //     }
- }
+// }
 
 void MainWindow::checkStock_clicked() {
     if(dbHandler->isConnected()) {
@@ -111,4 +109,8 @@ void MainWindow::displayImage(QImage* img) {
     } else {
         showStatusMessage("Received no image!");
     }
+}
+
+void MainWindow::updateAgentState(QString state) {
+    ui->label_AgentState->setText(QString("AgentState: " + state));
 }

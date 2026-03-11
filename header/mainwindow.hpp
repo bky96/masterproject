@@ -38,13 +38,14 @@ public:
     ~MainWindow();
 
 public slots:
-    void startStopCamera_clicked();
-    void addStockToInventory();
-    void removeStockFromInventory();
+    //void startStopCamera_clicked();
+    //void addStockToInventory();
+    //void removeStockFromInventory();
     void checkStock_clicked();
     void consumptionCurve_clicked();
     void showStatusMessage(QString);
     void displayImage(QImage*);
+    void updateAgentState(QString);
 
 signals:
 

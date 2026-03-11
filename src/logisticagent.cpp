@@ -1,8 +1,9 @@
 #include "logisticagent.hpp"
 
-LogisticAgent::LogisticAgent(QObject* parent): 
-QThread(parent), currentState(AgentState::IDLE), camInitialized(false), 
-responseState(false), loadcellActive(false), camActive(false) {
+LogisticAgent::LogisticAgent(QObject* parent): detectedAmounts(0),
+QThread(parent), currentState(AgentState::IDLE), stopAgent(false), 
+camInitialized(false), rfidInitialized(false), loadcellInitialized(false),
+responseState(false), loadcellActive(false), camActive(false), rfidActive(false){
     
     /** CAMERA */
     camThread = new QThread();
@@ -13,10 +14,13 @@ responseState(false), loadcellActive(false), camActive(false) {
     connect(camThread, &QThread::finished, camera, &QThread::quit);
     connect(camera, SIGNAL(cameraMessage(QString)), this, SLOT(sensorMessage(QString)));
     connect(camera, SIGNAL(sendImage(QImage*)), this, SLOT(receiveImage(QImage*)));
-    connect(camera, &Camera::initialized, [=](bool initialized){ this->camInitialized = initialized;});
-    //connect(ui->pB_startStopCam, &QPushButton::clicked, this, &MainWindow::startStopCamera_clicked);
-    // connect(this, SIGNAL(startCamera()), camera, SLOT(startCamera()));
-    // connect(this, SIGNAL(stopCamera()), camera, SLOT(stopCamera()));
+    connect(camera, SIGNAL(sendDetectedAmount(int)), this, SLOT(receiveDetection(int)));
+    connect(camera, &Camera::isInitialized, [=](bool initialized){ this->camInitialized = initialized;});
+    connect(camera, &Camera::isActive, [=](bool active){this->camActive = active;});
+    connect(this, SIGNAL(startCamera()), camera, SLOT(startCamera()));
+    connect(this, SIGNAL(stopCamera()), camera, SLOT(stopCamera()));
+    connect(this, SIGNAL(shootImage()), camera, SLOT(shootImage()));
+    camera->start();
 
     /** RFID */
     rfidThread = new QThread();
@@ -25,8 +29,11 @@ responseState(false), loadcellActive(false), camActive(false) {
     rfid->moveToThread(rfidThread);
     rfidThread->start();
     connect(rfid, SIGNAL(rfidMessage(QString)), this, SLOT(sensorMessage(QString)));
+    connect(rfid, &RFID::isInitialized, [=](bool initialized){ this->rfidInitialized = initialized;});
     connect(rfid, &RFID::isActive, [=](bool active){ this->rfidActive = active; });
-    
+    connect(this, SIGNAL(startConsumingRFID(const std::string&)), rfid, SLOT(startConsuming(const std::string&)));
+    rfid->start();
+
     /** LOADCELL */
     loadCellThread = new QThread();
     loadCellThread->setObjectName("LoadCell Thread");
@@ -34,7 +41,10 @@ responseState(false), loadcellActive(false), camActive(false) {
     loadCell->moveToThread(loadCellThread);
     loadCellThread->start();
     connect(loadCell, SIGNAL(loadcellMessage(QString)), this, SLOT(sensorMessage(QString)));
+    connect(loadCell, &LoadCell::isInitialized, [=](bool initialized){ this->loadcellInitialized = initialized;});
     connect(loadCell, &LoadCell::isActive, [=](bool active){this->loadcellActive = active; });
+    connect(this, SIGNAL(startConsumingLoadCell(const std::string&)), loadCell, SLOT(startConsuming(const std::string&)));
+    loadCell->start();
 }
 
 LogisticAgent::~LogisticAgent() { 
@@ -61,7 +71,7 @@ LogisticAgent::~LogisticAgent() {
 }
 
 void LogisticAgent::run() {
-    while(currentState != AgentState::ERROR) {
+    while(!stopAgent) {
         startUpdating();
     }
 }
@@ -71,41 +81,36 @@ void LogisticAgent::startUpdating() {
     
     switch (currentState) {
     case AgentState::IDLE:
-        emit agentMessage("Agent is in IDLE state.");
-        QThread::msleep(3000);
+        emit sendAgentState(QString("IDLE"));
+        //emit agentMessage("Agent is in IDLE state.");
+        QThread::msleep(5000);
         responseState = executeIdleState();
-        if(responseState)
-            currentState = AgentState::SCANNING;
-        else
-            currentState = AgentState::ERROR;
+        if(responseState) currentState = AgentState::SCANNING;
+        else currentState = AgentState::ERROR;
         break;
 
     case AgentState::SCANNING:
-        emit agentMessage("Agent is in SCANNING state.");
+        emit sendAgentState(QString("SCANNING"));
+        //emit agentMessage("Agent is in SCANNING state.");
         QThread::msleep(3000);
         responseState = executeScanningState();
-        if(responseState)
-            currentState = AgentState::PROCESSING;
-        else
-            currentState = AgentState::ERROR;
+        if(responseState) currentState = AgentState::PROCESSING;
+        else currentState = AgentState::IDLE;
         break;
     
     case AgentState::PROCESSING:
-        emit agentMessage("Agent is in PROCESSING state.");
+        emit sendAgentState(QString("PROCESSING"));
+        //emit agentMessage("Agent is in PROCESSING state.");
         QThread::msleep(3000);
         responseState = executeProcessingState();
-        if(responseState)
-            currentState = AgentState::IDLE;
-        else
-            currentState = AgentState::ERROR;
+        if(responseState) currentState = AgentState::IDLE;
         break;
         
     case AgentState::ERROR:
-        emit agentMessage("Agent is in ERROR state.");
+        emit sendAgentState(QString("ERROR"));
+        //emit agentMessage("Agent is in ERROR state.");
         QThread::msleep(3000);
         responseState = executeErrorState();
-        if(responseState)
-            currentState = AgentState::IDLE;
         break;
 
     default:
@@ -115,34 +120,66 @@ void LogisticAgent::startUpdating() {
 }
 
 bool LogisticAgent::executeIdleState() {
-    emit agentMessage("Executing IDLE state!");
-    return true;
+    std::cout << "Executing IDLE state!" << std::endl;
+    if(camActive) emit stopCamera();
+    bool stateResponse;
+    if(mutex.try_lock()) {
+        if(camInitialized && rfidInitialized && loadcellInitialized) {
+            std::cout << "Camera, RFID and LoadCell is initialized" << std::endl;
+            stateResponse = true;
+        } else {
+            std::cout << "camInitialized: " << camInitialized << std::endl
+            << "rfidInitialized: " << rfidInitialized << std::endl
+            << "loadcellInitialized: " << loadcellInitialized << std::endl;
+            stateResponse = false;
+        }
+    }
+    mutex.unlock();
+    return stateResponse;
 }
 
 bool LogisticAgent::executeScanningState() {
-    emit agentMessage("Executing SCANNING state!");
-    return true;
+    //SCANNING STATE searches in Image if Material is being detected
+    std::cout << "Executing SCANNING state!" << std::endl;
+    bool stateResponse;
+
+    if(mutex.try_lock()) {
+        //emit agentMessage("Starting to grab an Image");
+        //camera->captureImage(detectAmount);
+        //emit agentMessage("Amount: " + detectAmount);
+        emit shootImage();
+        if(detectedAmounts > 0) {
+            stateResponse = true;
+        } else {
+            emit agentMessage("Nothing detected returning to IDLE state");
+            stateResponse = false;
+        }
+    }
+    mutex.unlock();
+    return stateResponse;
 }
 
 bool LogisticAgent::executeProcessingState() {
-    emit agentMessage("Executing PROCESSING state!");
-    
+    std::cout << "Executing PROCESSING state!" << std::endl;
+    bool stateResponse;
     //KRITISCHER PFAD - Einsatz von MUTEX
-    mutex.try_lock();
-    while (rfidActive) { 
-        rfid->start();
-    }
-    while (loadcellActive) {
-        loadCell->start();
+    if(mutex.try_lock()) {
+        emit startCamera();
+        emit startConsumingRFID("EXIT");
+        emit startConsumingLoadCell("EXIT");
     }
     mutex.unlock();
-
-    return true;
+    return stateResponse;
 }
 
 bool LogisticAgent::executeErrorState() {
-    emit agentMessage("Executing ERROR state!");
-    return true;
+    std::cout << "Executing ERROR state!" << std::endl;
+    bool stateResponse;
+    mutex.try_lock();
+    std::cerr << "STOPPING AGENT, PLEASE RESTART SYSTEM" << std::endl;
+    stopAgent = true;
+    mutex.unlock();
+    return stateResponse;
 }
 
 void LogisticAgent::sensorMessage(QString msg) {
@@ -152,4 +189,8 @@ void LogisticAgent::sensorMessage(QString msg) {
 
 void LogisticAgent::receiveImage(QImage *img) {
     emit sendImage(img);
+}
+
+void LogisticAgent::receiveDetection(int amount) {
+    this->detectedAmounts = amount;
 }

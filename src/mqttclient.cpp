@@ -42,13 +42,17 @@ void MQTTClient::consumeMessage(const std::string& exitMessage) {
         while (true)
         {
             auto msg = client->consume_message();
-            
+            std::string tempMsg = "";
             if(msg) {
                 if(msg->get_topic() == topic && msg->to_string() == exitMessage) {
                     std::cout << "Exit message received.\nAt topic " << msg->get_topic() << std::endl;
                     break;
                 }
+                if(msg->to_string() == tempMsg) {
+                    std::cout << "Ignoring duplicate message" << std::endl;
+                }
                 emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
+                tempMsg = msg->to_string();
             }
             else if(!client->is_connected()) {
                 std::cout << "Lost connection" << std::endl;
