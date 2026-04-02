@@ -10,6 +10,7 @@ MainWindow::MainWindow(QWidget *parent)
     QThread::currentThread()->setObjectName("Main Thread");
     connect(ui->pB_checkStock, &QPushButton::clicked, this, &MainWindow::checkStock_clicked);
     connect(ui->pB_consumptionCurve, &QPushButton::clicked, this, &MainWindow::consumptionCurve_clicked);
+    
     /** LOGISTIC AGENT */
     agent = new LogisticAgent();
     agentThread = new QThread();
@@ -98,8 +99,11 @@ void MainWindow::consumptionCurve_clicked() {
 }
 
 void MainWindow::showStatusMessage(QString msg) {
-    QString str = msg;
-    ui->tE_statusMessage->appendPlainText(str);
+    statusMessage = msg;
+    if(statusMessage != prevStatusMessage) {
+        ui->tE_statusMessage->appendPlainText(statusMessage);
+        prevStatusMessage = statusMessage;
+    }
 }
 
 void MainWindow::displayImage(QImage* img) {

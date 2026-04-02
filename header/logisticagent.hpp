@@ -14,6 +14,8 @@
 #include "inventorymanager.hpp"
 #include "databasehandler.hpp"
 
+#define MAX_TRIES 10
+
 enum class AgentState {
     IDLE,
     SCANNING,
@@ -35,11 +37,15 @@ private:
     QThread *camThread, *rfidThread, *loadCellThread;
     QMutex mutex;
 
+    int idleTry;
+
     int detectedAmounts;
     bool agentActive, camActive, rfidActive, loadcellActive;
-    bool stopAgent, responseState;
+    bool stopAgent, responseState, inShelf;
     bool camInitialized, rfidInitialized, loadcellInitialized; 
     
+    double currentLoadCell, prevLoadCell;
+
     bool executeIdleState();
     bool executeScanningState();
     bool executeProcessingState();
@@ -67,8 +73,11 @@ signals:
     void sendImage(QImage *img);
     void startConsumingRFID(const std::string& exitMessage);
     void startConsumingLoadCell(const std::string& exitMessage);
+    void startConsumingOnce();
     void startCamera();
     void stopCamera();
+    void stopConsumingRFID();
+    void stopConsumingLoadCell();
     void shootImage();
 };
 

@@ -2,10 +2,17 @@
 #define LOAD_CELL_HPP
 
 #include <iostream>
+
 #include <QThread>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QByteArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+
 #include "mqttclient.hpp"
-#define MQTT_URL "mqtt://localhost:1885"
-//#define MQTT_URL "mqtt://10.42.0.1"
+//#define MQTT_URL "mqtt://localhost:1885"
+#define MQTT_URL "mqtt://10.42.0.1"
 #define LOADCELL_CLIENTID "loadCellClient"
 #define LOADCELL_TOPIC "regal/esp32_01/status"
 
@@ -18,6 +25,7 @@ class LoadCell: public QThread {
 private:
     MQTTClient* client;
     bool clientConnected;
+    const std::string key = "W_left";
 
 public:
     /**
@@ -31,18 +39,16 @@ public:
     ~LoadCell();
 
     void run() override;
-
-    /**
-     * @brief Reads the weight from the load cell
-     */
-    void readWeight();
     
 public slots:
     void clientMessage(QString msg);
     void startConsuming(const std::string& exitMessage);
+    void stopConsuming();
+    void consumeOnce();
     
 signals:
     void loadcellMessage(QString);
+    void loadCellValue(double);
     void isInitialized(bool);
     void isActive(bool);
 };

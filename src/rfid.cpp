@@ -21,14 +21,34 @@ void RFID::run() {
     } 
 }
 
-void RFID::readTag() {}
-
-void RFID::clientMessage(QString msg) {
-    emit rfidMessage("(RFID)\t" + msg);
-}
-
 void RFID::startConsuming(const std::string& exitMessage) {
     emit isActive(true);
-    client->consumeMessage(exitMessage);
+    client->consumeMessageOnce();   
+}
+
+
+void RFID::clientMessage(QString msg) {
+    int jsonStart = msg.indexOf('{');
+    if(jsonStart != -1) {
+        QJsonParseError jsonError;
+        QString jsonStr = msg.mid(jsonStart);
+        QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonStr.toUtf8(), &jsonError);
+        if(jsonError.error != QJsonParseError::NoError) {
+            std::cerr << "Error parsing JSON: " << jsonError.errorString().toStdString() << std::endl;
+            emit rfidMessage("Error occured while parsing JSON!");
+        }
+        if(jsonDoc.isObject()) {
+            QJsonObject jsonObj = jsonDoc.object();
+            QString keyValue = jsonObj.value(QString::fromStdString(key)).toString();
+            emit rfidMessage("Box with the uid: " + keyValue + " is in shelf!");
+            emit inShelf(true);
+        }
+    } else {
+        emit rfidMessage("Received message is not in JSON format!");
+    }
+}
+
+void RFID::stopConsuming() {
+    client->stopConsuming();
     emit isActive(false);
 }

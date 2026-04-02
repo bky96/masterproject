@@ -2,10 +2,18 @@
 #define RFID_HPP
 
 #include <iostream>
+
 #include <QThread>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QByteArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
+
+
 #include "mqttclient.hpp"
-#define MQTT_URL "mqtt://localhost:1885"
-//#define MQTT_URL "mqtt://10.42.0.1"
+//#define MQTT_URL "mqtt://localhost:1885"
+#define MQTT_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define RFID_TOPIC "F5"
 
@@ -18,6 +26,7 @@ class RFID: public QThread {
 private:    
     MQTTClient* client;
     bool clientConnected;
+    const std::string key = "uid";
 
 public:
     /**
@@ -40,11 +49,13 @@ public:
 public slots:
     void clientMessage(QString msg);
     void startConsuming(const std::string& exitMessage);
+    void stopConsuming();
 
 signals:
     void rfidMessage(QString);
     void isInitialized(bool);
     void isActive(bool);
+    void inShelf(bool);
 };
 
 #endif // RFID_HPP

@@ -40,14 +40,13 @@ private:
     Pylon::CPylonImage pylonImage;
     Pylon::CGrabResultPtr ptrGrabResult;
 
-    bool isCamInitialized = false;
-    bool stopCam = false;
-
-    int initializeResponse;
+    bool isCamInitialized, stopCam, initializeResponse, camActive;
 
     std::vector<std::string> classes;
     cv::dnn::Net net;
     cv::VideoCapture webcam;
+
+    YOLO11Detector* detector;
 
 public:
     /**

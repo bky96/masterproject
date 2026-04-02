@@ -30,16 +30,11 @@ public:
     ~MQTTClient();
 
     void consumeMessage(const std::string& exitMessage);
+    void consumeMessageOnce();
     bool establishConnection();
 
 public slots:
-    // void startConsuming() {
-    //     consumeMessage("EXIT");
-    // }
-
-    // void stopConsuming() {
-    //     client->stop_consuming();
-    // }
+    void stopConsuming();
 
 signals:
     void mqttMessage(QString);

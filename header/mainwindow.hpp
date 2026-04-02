@@ -24,7 +24,8 @@ class MainWindow : public QMainWindow
 
 private:
     QThread *mainThread, *agentThread;
-    
+    QString statusMessage, prevStatusMessage;
+
     QImage videoPlayerImage;
     
     Ui::MainWindow *ui;
