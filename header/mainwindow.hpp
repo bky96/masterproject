@@ -5,6 +5,9 @@
 #include <QApplication>
 #include <QImage>
 #include <QMainWindow>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
+#include <QThread>
 
 //LOCAL INCLUDES
 #include "logisticagent.hpp"
@@ -25,7 +28,6 @@ class MainWindow : public QMainWindow
 private:
     QThread *mainThread, *agentThread;
     QString statusMessage, prevStatusMessage;
-
     QImage videoPlayerImage;
     
     Ui::MainWindow *ui;
@@ -33,21 +35,18 @@ private:
     DatabaseHandler *dbHandler;
     GraphicsWindow *graphicsview;
     PredictionModule *predModule;
-
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
 public slots:
-    //void startStopCamera_clicked();
-    //void addStockToInventory();
-    //void removeStockFromInventory();
     void checkStock_clicked();
     void consumptionCurve_clicked();
     void showStatusMessage(QString);
-    void displayImage(QImage*);
+    void displayImage(const QImage&);
     void updateAgentState(QString);
+    void updateMaterialList(QString, int);
 
 signals:
-
+    void stopAgentSignal();
 };

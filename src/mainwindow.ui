@@ -124,26 +124,6 @@
           </item>
          </layout>
         </item>
-        <item row="0" column="0">
-         <widget class="QLabel" name="label_Videoplayer">
-          <property name="minimumSize">
-           <size>
-            <width>537</width>
-            <height>537</height>
-           </size>
-          </property>
-          <property name="styleSheet">
-           <string notr="true">background-color: black;
-</string>
-          </property>
-          <property name="frameShape">
-           <enum>QFrame::Shape::Box</enum>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-         </widget>
-        </item>
         <item row="2" column="0">
          <widget class="QGroupBox" name="groupBox_3">
           <property name="sizePolicy">
@@ -265,6 +245,26 @@ QGroupBox::title {
           </layout>
          </widget>
         </item>
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_Videoplayer">
+          <property name="minimumSize">
+           <size>
+            <width>537</width>
+            <height>537</height>
+           </size>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color: black;
+</string>
+          </property>
+          <property name="frameShape">
+           <enum>QFrame::Shape::Box</enum>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
       <item>
@@ -284,19 +284,17 @@ QGroupBox::title {
        </spacer>
       </item>
       <item>
-       <widget class="QTableWidget" name="tableWidget">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Minimum" vsizetype="Expanding">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="maximumSize">
-         <size>
-          <width>250</width>
-          <height>16777215</height>
-         </size>
-        </property>
+       <widget class="QTreeWidget" name="tW_materialList">
+        <column>
+         <property name="text">
+          <string>Material</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Amount</string>
+         </property>
+        </column>
        </widget>
       </item>
       <item>

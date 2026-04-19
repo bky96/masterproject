@@ -2,31 +2,41 @@
 #define RFID_HPP
 
 #include <iostream>
+#include <atomic>
 
-#include <QThread>
+#include <QObject>
+#include <QTimer>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QByteArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 
-
 #include "mqttclient.hpp"
-//#define MQTT_URL "mqtt://localhost:1885"
-#define MQTT_URL "mqtt://10.42.0.1"
+
+#define MQTT_URL "mqtt://localhost:1885"
+//#define MQTT_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define RFID_TOPIC "F5"
 
 /**
  * @brief A class that handles all the operations related to RFID
  */
-class RFID: public QThread {
+class RFID: public QObject {
     Q_OBJECT
 
-private:    
-    MQTTClient* client;
-    bool clientConnected;
+private:
+    MQTTClient* client = nullptr;
+    
+    QTimer* consumeTimer = nullptr;    
+    
+    std::atomic<bool> rfidActive = false;
+    std::atomic<bool> isRfidInitialized = false;
+    std::atomic<bool> clientConnected = false;
+
     const std::string key = "uid";
+    
+    int counter = 0;
 
 public:
     /**
@@ -39,17 +49,14 @@ public:
      */
     ~RFID();
 
-    void run() override;
+    void run();
 
-    /**
-     * @brief Method to start scanning for Tags
-     */
-    void readTag();
+    void checkConnection();
 
 public slots:
     void clientMessage(QString msg);
-    void startConsuming(const std::string& exitMessage);
-    void stopConsuming();
+    void startRFID();
+    void stopRFID();
 
 signals:
     void rfidMessage(QString);

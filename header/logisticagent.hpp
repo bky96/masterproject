@@ -2,11 +2,19 @@
 #define LOGISTICAGENT_HPP
 
 #include <iostream>
+#include <string>
+#include <map>
+#include <tuple>
+#include <fstream>
+#include <atomic>
 
 #include <QThread>
+#include <QTimer>
 #include <QString>
 #include <QImage>
 #include <QMutex>
+
+#include <QEventLoop>
 
 #include "camera.hpp"
 #include "rfid.hpp"
@@ -20,36 +28,65 @@ enum class AgentState {
     IDLE,
     SCANNING,
     PROCESSING,
+    // WAITING_FOR_BOX,
+    // MEASURING,
     ERROR
 };
 
 /**
  * @brief LogisticAgent class 
  */
-class LogisticAgent : public QThread {
+class LogisticAgent : public QObject {
     Q_OBJECT
 
 private:
-    AgentState currentState;
-    Camera *camera;
-    RFID *rfid;
-    LoadCell *loadCell;
-    QThread *camThread, *rfidThread, *loadCellThread;
+    
+    Camera *camera = nullptr;
+    RFID *rfid = nullptr;
+    LoadCell *loadCell = nullptr;
+    DatabaseHandler *dbHandler = nullptr;
+
+    AgentState agentState = AgentState::IDLE;
+    AgentState nextState = AgentState::IDLE;
+    
+    QThread *camThread = nullptr; 
+    QThread *rfidThread = nullptr; 
+    QThread *loadCellThread = nullptr;
+    QTimer *updateTimer = nullptr;
+    QEventLoop *loop = nullptr;
     QMutex mutex;
 
-    int idleTry;
+    int agentExecution = 0;
+    int idleTry = 0;
+    int detectedAmounts = 0;
+    int detectedClassID = 0;
 
-    int detectedAmounts;
-    bool agentActive, camActive, rfidActive, loadcellActive;
-    bool stopAgent, responseState, inShelf;
-    bool camInitialized, rfidInitialized, loadcellInitialized; 
+    bool stateResponse = false;
+
+    double prevLoadCell = 0.0;
+    double currentLoadCell = 0.0; 
+
+    std::atomic<bool> inShelf = false;
+    std::atomic<bool> agentActive = false;
+    std::atomic<bool> stopAgent = false;
+    std::atomic<bool> camActive = false; 
+    std::atomic<bool> camInitialized = false;
+    std::atomic<bool> rfidActive = false;
+    std::atomic<bool> rfidInitialized = false;    
+    std::atomic<bool> loadcellActive = false;
+    std::atomic<bool> loadcellInitialized = false;
+    std::atomic<bool> responseState = false;
+
+    std::map<int, std::tuple<std::string, int>> materialMap;
+
+    bool determineStockMovement();
+    void loadMaterialMap();
+    void printStatus(const char* state);
     
-    double currentLoadCell, prevLoadCell;
-
-    bool executeIdleState();
-    bool executeScanningState();
-    bool executeProcessingState();
-    bool executeErrorState();
+    void executeIdleState();
+    void executeScanningState();
+    void executeProcessingState();
+    void executeErrorState();
 
 public:
     /** @brief Constructs a Agent */
@@ -59,26 +96,30 @@ public:
     ~LogisticAgent();
 
     void startUpdating();
-
-    void run() override;
+    void run();
+    void resetSensors();
 
 public slots:
     void sensorMessage(QString msg);
-    void receiveImage(QImage *img);
-    void receiveDetection(int amount);
-    
+    void receiveImage(const QImage&);
+    //void receiveDetectedAmount(int amount);
+    void receiveDetectedClass(int classID);
+    void stopAgentSlot();
+
 signals:
+    void updateMaterialList(QString, int);
     void sendAgentState(QString);
     void agentMessage(QString);
-    void sendImage(QImage *img);
-    void startConsumingRFID(const std::string& exitMessage);
-    void startConsumingLoadCell(const std::string& exitMessage);
-    void startConsumingOnce();
+    void sendImage(const QImage&);
+    
+    void startRFID();
+    void stopRFID();
+    void shootImage();
     void startCamera();
     void stopCamera();
-    void stopConsumingRFID();
-    void stopConsumingLoadCell();
-    void shootImage();
+    void startLoadCell();
+    void startLoadCellOnce();
+    void stopLoadCell();
 };
 
 #endif // LOGISTICAGENT_HPP

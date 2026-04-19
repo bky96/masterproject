@@ -3,10 +3,12 @@
 
 #include <iostream>
 
-#include <QThread>
+#include <QObject>
+#include <QTimer>
 #include <QImage>
 #include <QString>
 #include <QMutex>
+#include <QCoreApplication>
 
 #include <pylon/PylonIncludes.h>
 #include <GenApi/INodeMap.h>
@@ -24,29 +26,32 @@
 /**
  * @brief A class that handles all the operations related to the camera
  */
-class Camera : public QThread 
+class Camera : public QObject 
 {
-    
     Q_OBJECT
-
 private:
-    QThread* detectorThread;
-    //ObjectDetector* objectDetector;
-    QImage img, detectedImg;
+    YOLO11Detector* detector = nullptr;
+
+    QTimer *singleImg = nullptr;
+    QTimer *startLive = nullptr;
+    QImage img; 
+    QImage detectedImg;
     QMutex mutex;
 
-    Pylon::CInstantCamera* camera;
-    Pylon::CImageFormatConverter formatConverter;
-    Pylon::CPylonImage pylonImage;
-    Pylon::CGrabResultPtr ptrGrabResult;
+    Pylon::CInstantCamera* camera = nullptr;
+    Pylon::CImageFormatConverter formatConverter = Pylon::CImageFormatConverter();
+    Pylon::CPylonImage pylonImage = Pylon::CPylonImage();
+    Pylon::CGrabResultPtr ptrGrabResult = Pylon::CGrabResultPtr();
 
-    bool isCamInitialized, stopCam, initializeResponse, camActive;
-
+    std::atomic<bool> stopCam = false;
+    std::atomic<bool> camActive = false;
+    std::atomic<bool> isCamInitialized = false; 
+    std::atomic<bool> initializeResponse = false;
+    
     std::vector<std::string> classes;
+    
     cv::dnn::Net net;
     cv::VideoCapture webcam;
-
-    YOLO11Detector* detector;
 
 public:
     /**
@@ -59,7 +64,7 @@ public:
      */
     ~Camera();
 
-    void run() override;
+    void run();
 
     /**
      * @brief Starts the camera and begins to capture images
@@ -77,14 +82,6 @@ public:
     void captureImage();
 
     /**
-     * @brief Retrieve if the camera is running
-     * @return true if camera is initialized, false if not
-     */
-    bool getIsCamInitialized() {
-        return isCamInitialized;
-    };
-
-    /**
      * @brief Initializes and starts the Basler camera
      * @return true if successful, false if not
      */
@@ -100,8 +97,9 @@ public slots:
     void shootImage();
 
 signals:
+    void sendDetectedClass(int);
     void sendDetectedAmount(int);
-    void sendImage(QImage*);
+    void sendImage(const QImage&);
     void cameraMessage(QString);
     void isInitialized(bool);
     void isActive(bool);

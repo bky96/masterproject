@@ -32,6 +32,7 @@ public:
     void consumeMessage(const std::string& exitMessage);
     void consumeMessageOnce();
     bool establishConnection();
+    bool disconnect();
 
 public slots:
     void stopConsuming();

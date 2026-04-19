@@ -32,10 +32,21 @@ bool MQTTClient::establishConnection() {
     }
 }
 
+bool MQTTClient::disconnect() {
+    client->disconnect();
+    if(client->is_connected()) {
+        std::cout << "Failed to disconnect" << std::endl;
+        return false;
+    }
+    std::cout << "DISCONNECT from MQTT Server!" << std::endl;
+    return true;
+}
+
 void MQTTClient::consumeMessage(const std::string& exitMessage) {
     if(!client->is_connected()) {
-        std::cerr << "Client is not connected! Establish connection first" << std::endl;
-        return;
+        std::cerr << "Client is not connected! Establishing connection first" << std::endl;
+        establishConnection();
+        //return;
     }
     try {
         client->start_consuming();
@@ -52,6 +63,7 @@ void MQTTClient::consumeMessage(const std::string& exitMessage) {
                 if(msg->to_string() == tempMsg) {
                     std::cout << "Ignoring duplicate message" << std::endl;
                 }
+                std::cout << "Received message: " << msg->to_string() << std::endl;
                 emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
                 tempMsg = msg->to_string();
             }
@@ -75,9 +87,11 @@ void MQTTClient::consumeMessageOnce() {
         client->start_consuming();
         auto msg = client->consume_message();
         if(msg) {
-            emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
+            emit mqttMessage(QString::fromStdString(msg->to_string()));
         } else if(!client->is_connected()) {
             std::cout << "Lost connection" << std::endl;
+        } else if (msg == nullptr) {
+            std::cout << "Message was empty" << std::endl;
         }
         client->stop_consuming();
     }

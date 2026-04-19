@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOUIC ON)
 
 # Qt finden
-find_package(Qt6 COMPONENTS Core Gui Widgets Charts PrintSupport REQUIRED)
+find_package(Qt6 COMPONENTS Core Gui Widgets Charts PrintSupport Concurrent REQUIRED)
 
 # Externe Pfade
 set(ONNXRUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ext_lib/YOLOs-CPP/onnxruntime-linux-x64-1.16.3")
@@ -68,6 +68,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Gui
     Qt6::Charts
     Qt6::PrintSupport
+    Qt6::Concurrent
     "${ONNXRUNTIME_DIR}/lib/libonnxruntime.so"
 #    YOLO_INCLUDE_DIR  # YOLOs-CPP-Bibliothek (falls gebaut)
 )

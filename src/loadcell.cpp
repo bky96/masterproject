@@ -1,37 +1,46 @@
 #include "loadcell.hpp"
 
-LoadCell::LoadCell(QObject* parent): QThread(parent), clientConnected(false) {
+LoadCell::LoadCell(QObject* parent): 
+QObject(parent), consumeTimer(new QTimer(this)) {
     client = new MQTTClient(MQTT_URL, LOADCELL_CLIENTID, LOADCELL_TOPIC);
     connect(client, SIGNAL(mqttMessage(QString)), this, SLOT(clientMessage(QString)));
-    
-    emit isInitialized(true);
+    this->loadcellInitialized = true;
 }
 
 LoadCell::~LoadCell() {
     std::cout << "LoadCell destroyed!" << std::endl;
     delete client;
+    delete consumeTimer;
 }
 
 void LoadCell::run() {
-    clientConnected = client->establishConnection();
-    if(clientConnected) {
-        emit isInitialized(true);
-    } else {
-        emit loadcellMessage("Failed to connect to MQTT Server!");
-        emit isInitialized(false);
-    } 
+    std::cout << "LOADCELL IS RUNNING ..." << std::endl;
+    checkConnection();
 }
 
-void LoadCell::startConsuming(const std::string& exitMessage) {
-    emit isActive(true);
-    client->consumeMessage(exitMessage);
+void LoadCell::startLoadCell() {
+    checkConnection();
+    if(!loadcellActive) {
+        loadcellActive = true;
+        emit isActive(loadcellActive);
+        std::cout << "Starting LoadCell::startLoadCell()..." << std::endl;
+        client->consumeMessageOnce();
+    }
 }
 
-void LoadCell::consumeOnce() {
-    client->consumeMessageOnce();
+void LoadCell::stopLoadCell() {
+    std::cout << "Stopping LoadCell::stopLoadCell()..." << std::endl;
+    loadcellActive = false;
+    emit isActive(loadcellActive);
 }
 
-void LoadCell::clientMessage(QString msg) {         
+void LoadCell::clientMessage(QString msg) {    
+    
+    if(msg.isEmpty()) {
+        std::cout << "msg was empty" << std::endl;
+        emit loadCellValue(prevWeight);
+        return;
+    }     
     int jsonStart = msg.indexOf('{');
     if(jsonStart != -1) {
         QJsonParseError jsonError;
@@ -40,20 +49,32 @@ void LoadCell::clientMessage(QString msg) {
         if(jsonError.error != QJsonParseError::NoError) {
             std::cerr << "Error parsing JSON: " << jsonError.errorString().toStdString() << std::endl;
             emit loadcellMessage("Error occured while parsing JSON!");
+            emit loadCellValue(prevWeight);
+            return;
         }
         if(jsonDoc.isObject()) {
             QJsonObject jsonObj = jsonDoc.object();
             double keyValue = jsonObj.value(QString::fromStdString(key)).toDouble();
             emit loadcellMessage("Detecting current load value: " + QString::number(keyValue));
             emit loadCellValue(keyValue);
+            prevWeight = keyValue;
+            return;
         }
     } else {
         emit loadcellMessage("Received message is not in JSON format!");
+        emit loadCellValue(prevWeight);
+        return;
     }
 }
 
-void LoadCell::stopConsuming() {
-// TODO: Add functionality to stop consuming messages from MQTT Server
-    client->stopConsuming();
-    emit isActive(false);
+void LoadCell::checkConnection() {
+    if(!clientConnected) {
+        this->loadcellInitialized = true;
+        emit isInitialized(loadcellInitialized);
+        std::cout << "Establishing loadcell connection ..." << std::endl;
+        clientConnected = client->establishConnection();
+        emit isActive(clientConnected);
+    } else {
+        std::cout << "Loadcell already connected!" << std::endl;
+    } 
 }

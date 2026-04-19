@@ -2,8 +2,7 @@
 #include "ui_mainwindow.h"
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
-    , ui(new Ui::MainWindow) {
+    : QMainWindow(parent), ui(new Ui::MainWindow) {
         
     /** UI */
     ui->setupUi(this);
@@ -13,14 +12,17 @@ MainWindow::MainWindow(QWidget *parent)
     
     /** LOGISTIC AGENT */
     agent = new LogisticAgent();
-    agentThread = new QThread();
+    agentThread = new QThread(this);
     agentThread->setObjectName("Agent Thread");
     agent->moveToThread(agentThread);
-    connect(agentThread, &QThread::finished, agent, &QThread::quit);
-    connect(agent, SIGNAL(agentMessage(QString)), this, SLOT(showStatusMessage(QString)));
-    connect(agent, SIGNAL(sendImage(QImage*)), this, SLOT(displayImage(QImage*)));
-    connect(agent, SIGNAL(sendAgentState(QString)), this, SLOT(updateAgentState(QString)));
-    agentThread->start();
+    connect(agentThread, &QThread::started, agent, &LogisticAgent::run);
+    connect(agentThread, &QThread::finished, agent, &QObject::deleteLater);
+    connect(agent, &LogisticAgent::agentMessage, this, &MainWindow::showStatusMessage);
+    connect(agent, &LogisticAgent::sendImage, this, &MainWindow::displayImage);
+    connect(agent, &LogisticAgent::sendAgentState, this, &MainWindow::updateAgentState);
+    connect(agent, &LogisticAgent::updateMaterialList, this, &MainWindow::updateMaterialList);
+    connect(this, &MainWindow::stopAgentSignal, agent, &LogisticAgent::stopAgentSlot);
+    
 
     /** DATABASE HANDLER */
     dbHandler = new DatabaseHandler();
@@ -31,51 +33,19 @@ MainWindow::MainWindow(QWidget *parent)
     graphicsview = new GraphicsWindow(this);
 
     // START WAREHOUSE AGENTs
-    agent->start();
+    agentThread->start(QThread::TimeCriticalPriority);
 }
 
 MainWindow::~MainWindow() {
+    emit stopAgentSignal();
     agentThread->quit();
-    agentThread->wait();
-    delete agent;
+    if(!agentThread->wait(5000)) {
+        agentThread->terminate();
+    }
     delete dbHandler;
     delete graphicsview;
     delete ui;
 }
-
-// void MainWindow::startStopCamera_clicked() {
-//     if(!camInitialized) {
-//         camera->start();
-//     } else {
-//         if(!camRunning) {
-//             ui->pB_startStopCam->setText("Stop Camera");
-//             camRunning = true;
-//             emit startCamera();
-//         } else {
-//             ui->pB_startStopCam->setText("Start Camera");
-//             camRunning = false;
-//             emit stopCamera();
-//         }
-//     }
-// }
-
-// void MainWindow::addStockToInventory() {
-//     if(dbHandler->isConnected()) {
-//         showStatusMessage("Add stock clicked");
-//         dbHandler->updateStockAmount("stock_movements", 1, 1, 1);
-//     } else {
-//         showStatusMessage("Establish a connection to the database first.");
-//     }
-// }
-
-// void MainWindow::removeStockFromInventory() {
-//     if(dbHandler->isConnected()) {
-//         showStatusMessage("Remove stock clicked");
-//         dbHandler->updateStockAmount("stock_movements", 1, -1, 1);
-//     } else {
-//         showStatusMessage("Establish a connection to the database first.");
-//     }
-// }
 
 void MainWindow::checkStock_clicked() {
     if(dbHandler->isConnected()) {
@@ -106,15 +76,38 @@ void MainWindow::showStatusMessage(QString msg) {
     }
 }
 
-void MainWindow::displayImage(QImage* img) {
-    if(!img->isNull()) {
-        videoPlayerImage = *img;
-        ui->label_Videoplayer->setPixmap(QPixmap::fromImage(videoPlayerImage).scaled(ui->label_Videoplayer->size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-    } else {
-        showStatusMessage("Received no image!");
+void MainWindow::displayImage(const QImage &img) {
+    if(img.isNull()) {
+        std::cerr << "Received null image!" << std::endl;
+        return;
     }
+    QPixmap pixmap = QPixmap::fromImage(img);
+    ui->label_Videoplayer->setPixmap(pixmap.scaled(
+        ui->label_Videoplayer->size(), 
+        Qt::IgnoreAspectRatio, 
+        Qt::SmoothTransformation
+    ));
 }
 
 void MainWindow::updateAgentState(QString state) {
     ui->label_AgentState->setText(QString("AgentState: " + state));
 }
+
+void MainWindow::updateMaterialList(QString material, int amount) {
+    if(ui->tW_materialList->topLevelItemCount() == 0) {
+        QTreeWidgetItem *item = new QTreeWidgetItem(
+            ui->tW_materialList,
+            QStringList() << material << QString::number(amount)
+        );
+    }
+    for(int i = 0; i < ui->tW_materialList->topLevelItemCount(); i++) {
+        QTreeWidgetItem *item = ui->tW_materialList->topLevelItem(i);
+        if(item->text(0) == material) {
+            std::cout << "Material already in the list!" << std::endl;
+        } else {
+            item->setText(0,material);
+            return;
+        }
+    }
+}
+
