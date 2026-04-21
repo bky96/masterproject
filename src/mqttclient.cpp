@@ -87,6 +87,7 @@ void MQTTClient::consumeMessageOnce() {
         client->start_consuming();
         auto msg = client->consume_message();
         if(msg) {
+            std::cout << "Received message: " << msg->to_string();
             emit mqttMessage(QString::fromStdString(msg->to_string()));
         } else if(!client->is_connected()) {
             std::cout << "Lost connection" << std::endl;

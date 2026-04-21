@@ -115,6 +115,7 @@ signals:
     void startRFID();
     void stopRFID();
     void shootImage();
+    void stopSingleImg();
     void startCamera();
     void stopCamera();
     void startLoadCell();

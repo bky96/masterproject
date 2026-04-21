@@ -2,6 +2,8 @@
 
 LoadCell::LoadCell(QObject* parent): 
 QObject(parent), consumeTimer(new QTimer(this)) {
+    consumeTimer->setInterval(1000);
+    connect(consumeTimer, &QTimer::timeout, this, &LoadCell::startLoadCell);
     client = new MQTTClient(MQTT_URL, LOADCELL_CLIENTID, LOADCELL_TOPIC);
     connect(client, SIGNAL(mqttMessage(QString)), this, SLOT(clientMessage(QString)));
     this->loadcellInitialized = true;
@@ -20,16 +22,27 @@ void LoadCell::run() {
 
 void LoadCell::startLoadCell() {
     checkConnection();
+    client->consumeMessageOnce();
+}
+
+void LoadCell::startTimer() {
     if(!loadcellActive) {
+        std::cout << "Starting LoadCell timer..." << std::endl;
+        consumeTimer->start();
         loadcellActive = true;
         emit isActive(loadcellActive);
-        std::cout << "Starting LoadCell::startLoadCell()..." << std::endl;
-        client->consumeMessageOnce();
     }
+}
+
+void LoadCell::readLoadCellOnce() {
+    checkConnection();
+    std::cout << "Reading loadcell once" << std::endl;
+    client->consumeMessageOnce();
 }
 
 void LoadCell::stopLoadCell() {
     std::cout << "Stopping LoadCell::stopLoadCell()..." << std::endl;
+    consumeTimer->stop();
     loadcellActive = false;
     emit isActive(loadcellActive);
 }
@@ -54,7 +67,9 @@ void LoadCell::clientMessage(QString msg) {
         }
         if(jsonDoc.isObject()) {
             QJsonObject jsonObj = jsonDoc.object();
+            qDebug() << jsonObj;
             double keyValue = jsonObj.value(QString::fromStdString(key)).toDouble();
+            std::cout << "Detecting current load value: " << keyValue << std::endl;
             emit loadcellMessage("Detecting current load value: " + QString::number(keyValue));
             emit loadCellValue(keyValue);
             prevWeight = keyValue;

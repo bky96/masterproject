@@ -20,8 +20,9 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(camera, &Camera::sendImage, this, &LogisticAgent::receiveImage);
     connect(camera, &Camera::sendDetectedClass, this, &LogisticAgent::receiveDetectedClass);
     connect(camera, &Camera::sendDetectedAmount, loop, [&](int amount) {
-        if(amount > detectedAmounts) {
+        if(amount > detectedAmounts || amount < detectedAmounts) {
             this->detectedAmounts = amount;
+            emit updateMaterialList(QString("Bipolarzelle"), amount);
         }
         loop->quit();
     });
@@ -34,6 +35,7 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(this, &LogisticAgent::startCamera, camera, &Camera::startCamera);
     connect(this, &LogisticAgent::stopCamera, camera, &Camera::stopCamera);
     connect(this, &LogisticAgent::shootImage, camera, &Camera::shootImage);
+    connect(this, &LogisticAgent::stopSingleImg, camera, &Camera::stopSingleImg);
 
     /** RFID */
     rfid = new RFID();
@@ -72,9 +74,9 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(loadCell, &LoadCell::loadCellValue, [&](double value) {
         this->currentLoadCell = value;
     });
-    connect(this, &LogisticAgent::startLoadCell, loadCell, &LoadCell::startLoadCell);
+    connect(this, &LogisticAgent::startLoadCell, loadCell, &LoadCell::startTimer);
     connect(this, &LogisticAgent::stopLoadCell, loadCell, &LoadCell::stopLoadCell);
-
+    connect(this, &LogisticAgent::startLoadCellOnce, loadCell, &LoadCell::readLoadCellOnce);
     /** DATABASEHANDLER */
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
@@ -141,11 +143,11 @@ void LogisticAgent::startUpdating() {
     }
     //singleShots intervals
     if(agentActive) {
-        int nextInterval = 1000;
-        if (agentState == AgentState::IDLE) nextInterval = 1000;
+        int nextInterval = 3000;
+        if (agentState == AgentState::IDLE) nextInterval = 3000;
         else if (agentState == AgentState::SCANNING) nextInterval = 5000;
-        else if (agentState == AgentState::PROCESSING) nextInterval = 1000;
-        else nextInterval = 1000;
+        else if (agentState == AgentState::PROCESSING) nextInterval = 3000;
+        else nextInterval = 3000;
         QTimer::singleShot(nextInterval, this, &LogisticAgent::startUpdating);
     }
 }
@@ -170,10 +172,8 @@ void LogisticAgent::executeIdleState() {
         if(camInitialized && rfidInitialized && loadcellInitialized) {
             std::cout << "Camera, RFID and LoadCell is initialized" << std::endl;
             nextState = AgentState::SCANNING;        
-            emit startLoadCell();
+            emit startLoadCellOnce();
             std::cout << "Received current loadcell value: " << currentLoadCell << std::endl;
-            prevLoadCell = currentLoadCell;
-        
         } else {
             nextState = AgentState::IDLE;
             emit agentMessage("Sensors not initialized, retrying..." + QString::number(idleTry)); 
@@ -196,11 +196,13 @@ void LogisticAgent::executeIdleState() {
 }
 
 void LogisticAgent::executeScanningState() {
+    prevLoadCell = currentLoadCell;
     if(mutex.try_lock()) {
         emit shootImage();
-        if(detectedAmounts > 0) {
+        if(detectedAmounts > 0 ) {
             emit updateMaterialList(QString("Bipolarzelle"), detectedAmounts);
             nextState = AgentState::PROCESSING;
+            emit stopSingleImg();
         } else {
             emit agentMessage("Nothing detected returning to IDLE state");
             nextState = AgentState::IDLE;
@@ -221,7 +223,7 @@ void LogisticAgent::executeProcessingState() {
         }
         if(inShelf) {
             emit agentMessage("Box has been placed in shelf starting to read loadcells");
-            std::cout << "------------------------------------------------" << std::endl;
+            emit startLoadCell();
             if(determineStockMovement()) {
                 nextState = AgentState::IDLE;
                 printStatus("Processing DONE");
@@ -247,6 +249,7 @@ void LogisticAgent::executeErrorState() {
 }
 
 bool LogisticAgent::determineStockMovement() {
+    std::cout << "Get current Loadcell: " << currentLoadCell << std::endl << "Previous Loadcell: " << prevLoadCell << std::endl;
     try {
         if(currentLoadCell > prevLoadCell) {
             emit agentMessage("Material has been added to the box");

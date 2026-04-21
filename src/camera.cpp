@@ -4,13 +4,12 @@ Camera::Camera(QObject* parent) :
 QObject(parent), singleImg(new QTimer(this)), startLive(new QTimer(this)) {
     
     startLive->setSingleShot(true);
-    connect(startLive, &QTimer::timeout, this, &Camera::runWebcam);
+    connect(startLive, &QTimer::timeout, this, &Camera::runBaslerCamera);
     
-    singleImg->setInterval(3000);
-    connect(singleImg, &QTimer::timeout, this, &Camera::shootImage);
-    
+    //singleImg->setInterval(5000);
+    //connect(singleImg, &QTimer::timeout, this, &Camera::captureImage);
+
     detector = new YOLO11Detector(MODEL_FILE, CLASSES_FILE, false);
-    isCamInitialized = true;
 }
 
 Camera::~Camera() {
@@ -27,25 +26,26 @@ Camera::~Camera() {
 }
 
 void Camera::run() {
-    if(!isCamInitialized) {
-        emit cameraMessage("Camera initialized!");
-        std::cout << "Camera initialized" << std::endl;
-        this->isCamInitialized = true;
-        emit isInitialized(isCamInitialized);
-    } else {
-        emit cameraMessage("Camera has been initialized");
-        std::cout << "Camera has been initialized" << std::endl;
-        emit isInitialized(isCamInitialized);
-    }
-    // Pylon::PylonInitialize();
-    // initializeResponse = initializeBaslerCamera();
-    // if(!initializeResponse) {
-    //     emit isInitialized(false);
-    //     emit cameraMessage("Camera not initialized");
-    // } else {
+    // if(!isCamInitialized) {
     //     emit cameraMessage("Camera initialized!");
-    //     emit isInitialized(true);
+    //     std::cout << "Camera initialized" << std::endl;
+    //     this->isCamInitialized = true;
+    //     emit isInitialized(isCamInitialized);
+    // } else {
+    //     emit cameraMessage("Camera has been initialized");
+    //     std::cout << "Camera has been initialized" << std::endl;
+    //     emit isInitialized(isCamInitialized);
     // }
+    Pylon::PylonInitialize();
+    initializeResponse = initializeBaslerCamera();
+    if(!initializeResponse) {
+        emit cameraMessage("Camera not initialized");
+        emit isInitialized(false);
+    } else {
+        isCamInitialized = true;
+        emit cameraMessage("Camera initialized!");
+        emit isInitialized(true);
+    }
 }
 
 void Camera::startCamera() {
@@ -53,46 +53,74 @@ void Camera::startCamera() {
     stopCam = false;
     
     // BASLER CAMERA
-    // if(!camActive) {
-    //     camActive = true;
-    //     emit isActive(camActive);
-    //     QTimer::singleShot(1000, this, &Camera::runBaslerCamera);
-    //     runBaslerCamera();
-    //     emit cameraMessage("Starting camera...");
-    // }
-
     if(!camActive) {
         camActive = true;
         emit isActive(camActive);
-        emit cameraMessage("Starting webcam...");
+        //runBaslerCamera();
+        emit cameraMessage("Starting camera...");
         startLive->start(500);
     }
+
+    // if(!camActive) {
+    //     camActive = true;
+    //     emit isActive(camActive);
+    //     emit cameraMessage("Starting webcam...");
+    //     startLive->start(500);
+    // }
 }
 
 void Camera::stopCamera() {
+    
     stopCam = true;
     camActive = false;
     emit isActive(camActive);
-    webcam.release();
+    //webcam.release();
     emit cameraMessage("Stopping camera...");
 } 
 
 void Camera::shootImage() {
-    //captureImage();
-    if(!webcam.isOpened()) {
-        std::cout << "Starting webcam ..." << std::endl;
-        webcam.open(0);
-    } else {
-        std::cout << "Webcam already opened" << std::endl;
-    }
-    captureWebcamImage();
+    //BASLER
+    captureImage();
+    camActive = false;
+    emit isActive(camActive);
+    //Webcam
+    //captureWebcamImage();
+}
+
+void Camera::stopSingleImg() {
+    std::cout << "Stopping single Image shooting" << std::endl;
+    stopCam = true;
 }
 
 //================= BASLER CAMERA ====================
 
+void Camera::setupCameraConfig(Pylon::CInstantCamera &camera) {
+    if(camera.IsGrabbing()) camera.StopGrabbing();
+    
+    GenApi::INodeMap& nodemap = camera.GetNodeMap();
+    try {
+    Pylon::CBooleanParameter(nodemap, "TLParamsLocked").TrySetValue(false);
+    Pylon::CIntegerParameter(nodemap, "OffsetX").SetValue(0);
+    Pylon::CIntegerParameter(nodemap, "OffsetY").SetValue(0);
+    Pylon::CIntegerParameter(nodemap, "Width").SetValue(2000);
+    Pylon::CIntegerParameter(nodemap, "Height").SetValue(1000);
+    Pylon::CIntegerParameter(nodemap, "OffsetX").SetValue(1136);
+    Pylon::CIntegerParameter(nodemap, "OffsetY").SetValue(134);
+    Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
+    Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
+    Pylon::CFloatParameter(nodemap, "Gain").SetValue(20.0);
+    Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3600.0);
+    } catch (Pylon::GenericException &e) {
+        std::cerr << "Pylon error: " << e.GetDescription() << std::endl;
+    }
+    Pylon::CBooleanParameter(nodemap, "TLParamsLocked").TrySetValue(true);
+}
+
 bool Camera::initializeBaslerCamera() {
     try {
         camera = new Pylon::CInstantCamera(Pylon::CTlFactory::GetInstance().CreateFirstDevice());
+        if(!camera->IsOpen()) camera->Open();
+        setupCameraConfig(*camera);
     } catch(Pylon::GenericException e) {
         emit cameraMessage("Error initializing camera: " + QString::fromStdString(e.GetDescription()));
         std::cerr << "Kamera konnte nicht geoeffnet werden: " << e.what() << std::endl;
@@ -106,28 +134,12 @@ void Camera::runBaslerCamera() {
     cv::Mat imgMatrix;
     formatConverter.OutputPixelFormat = Pylon::PixelType_Mono8;
     try {
-        //classes = objectDetector->load_class_list(CLASSES_FILE);
-        //net = objectDetector->load_net(MODEL_FILE);
-        camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         emit isActive(true);
-        GenApi::INodeMap& nodemap = camera->GetNodeMap();
-        //Pylon::CIntegerParameter(nodemap, "Width").SetValue(2000);
-        //Pylon::CIntegerParameter(nodemap, "Height").SetValue(1000);
-        //Pylon::CIntegerParameter(nodemap, "OffsetX").SetValue(1136);
-        //Pylon::CIntegerParameter(nodemap, "OffsetY").SetValue(134);
-        Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
-        Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "Gain").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3600.0);
-        
+        if(!camera->IsGrabbing()) camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         while (camera->IsGrabbing()) {
             if(stopCam) {
                 camera->StopGrabbing();
-                while (1) {
-                    if(!stopCam)
-                        break;
-                }
-                camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
+                break;
             }
             camera->RetrieveResult(5000, ptrGrabResult, Pylon::TimeoutHandling_ThrowException);
             if(ptrGrabResult->GrabSucceeded()) {
@@ -175,17 +187,8 @@ void Camera::captureImage() {
     cv::Mat imgMatrix;
     formatConverter.OutputPixelFormat = Pylon::PixelType_Mono8;
     try {
-        camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         emit isActive(true);
-        GenApi::INodeMap& nodemap = camera->GetNodeMap();
-        //Pylon::CIntegerParameter(nodemap, "Width").SetValue(2000);
-        //Pylon::CIntegerParameter(nodemap, "Height").SetValue(1000);
-        //Pylon::CIntegerParameter(nodemap, "OffsetX").SetValue(1136);
-        //Pylon::CIntegerParameter(nodemap, "OffsetY").SetValue(134);
-        Pylon::CBooleanParameter(nodemap, "AcquisitionFrameRateEnable").SetValue(true);
-        Pylon::CFloatParameter(nodemap, "AcquisitionFrameRate").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "Gain").SetValue(30.0);
-        Pylon::CFloatParameter(nodemap, "ExposureTime").SetValue(3600.0);
+        camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         camera->RetrieveResult(5000, ptrGrabResult, Pylon::TimeoutHandling_ThrowException);
         if(ptrGrabResult->GrabSucceeded()) {
             formatConverter.Convert(pylonImage, ptrGrabResult);
@@ -202,11 +205,11 @@ void Camera::captureImage() {
             detector->drawBoundingBox(imgMatrix, detections);
             detectedImg = QImage(static_cast<const uchar*>(imgMatrix.data), imgMatrix.cols, imgMatrix.rows, imgMatrix.step, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_BGR888);
             int amount = detections.size();
+            camera->StopGrabbing();
             emit cameraMessage("Detected Material amount: " + amount);
             emit sendImage(detectedImg);
             emit sendDetectedAmount(amount);
         }
-        camera->StopGrabbing();
     } catch(Pylon::TimeoutException e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
         emit isActive(false);
@@ -268,6 +271,10 @@ void Camera::runEmulationCamera() {
 
 void Camera::captureWebcamImage() {
     cv::Mat frame;
+    if(!webcam.isOpened()) {
+        std::cout << "Starting webcam ..." << std::endl;
+        webcam.open(0);
+    }
     bool grabSuccess = webcam.grab();
     if(!grabSuccess) {
         std::cout << "Image could not be loaded" << std::endl;

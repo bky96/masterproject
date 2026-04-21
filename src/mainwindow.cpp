@@ -81,12 +81,13 @@ void MainWindow::displayImage(const QImage &img) {
         std::cerr << "Received null image!" << std::endl;
         return;
     }
-    QPixmap pixmap = QPixmap::fromImage(img);
-    ui->label_Videoplayer->setPixmap(pixmap.scaled(
-        ui->label_Videoplayer->size(), 
-        Qt::IgnoreAspectRatio, 
-        Qt::SmoothTransformation
-    ));
+    QImage scaledImage = img.scaled(
+        ui->label_Videoplayer->size(),
+        Qt::KeepAspectRatio,
+        Qt::FastTransformation
+    );
+
+    ui->label_Videoplayer->setPixmap(QPixmap::fromImage(scaledImage));
 }
 
 void MainWindow::updateAgentState(QString state) {
@@ -103,9 +104,10 @@ void MainWindow::updateMaterialList(QString material, int amount) {
     for(int i = 0; i < ui->tW_materialList->topLevelItemCount(); i++) {
         QTreeWidgetItem *item = ui->tW_materialList->topLevelItem(i);
         if(item->text(0) == material) {
-            std::cout << "Material already in the list!" << std::endl;
+            item->setText(1, QString::number(amount));
         } else {
             item->setText(0,material);
+            item->setText(1,QString::number(amount));
             return;
         }
     }

@@ -53,6 +53,8 @@ private:
     cv::dnn::Net net;
     cv::VideoCapture webcam;
 
+    void setupCameraConfig(Pylon::CInstantCamera &camera);
+
 public:
     /**
      * @brief Constructs a Camera object
@@ -95,6 +97,7 @@ public slots:
     void startCamera();
     void stopCamera();
     void shootImage();
+    void stopSingleImg();
 
 signals:
     void sendDetectedClass(int);

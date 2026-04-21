@@ -14,8 +14,8 @@
 
 #include "mqttclient.hpp"
 
-#define MQTT_URL "mqtt://localhost:1885"
-//#define MQTT_URL "mqtt://10.42.0.1"
+//#define MQTT_URL "mqtt://localhost:1885"
+#define MQTT_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define RFID_TOPIC "F5"
 
