@@ -6,8 +6,13 @@ MQTTClient::MQTTClient() {
 
 MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::string &topic):
 url(url), clientId(clientId), topic(topic) {
-    client = new mqtt::async_client(url, clientId);
+   client = new mqtt::async_client(url, clientId);
 }
+
+// MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::vector<std::string> &topics):
+// url(url), clientId(clientId), multipleTopics(topics) {
+//     client = new mqtt::async_client(url, clientId);
+// }
 
 MQTTClient::~MQTTClient() {
     client->disconnect();
@@ -17,10 +22,11 @@ MQTTClient::~MQTTClient() {
 
 bool MQTTClient::establishConnection() {
     try {
+        auto topics = mqtt::string_collection(multipleTopics);
         mqtt::connect_response response = client->connect(connOpts)->get_connect_response();
         std::cout << "CONNECTED to the MQTT Server ..." << std::endl;
         if(!response.is_session_present()) {
-            client->subscribe(topic, 1);
+            client->subscribe(topic,1);
             std::cout << "SUBSCRIBED to topic '" << topic << "'..." << std::endl;
         } else {
             std::cout << "Session present. Skipping subscription!" << std::endl;

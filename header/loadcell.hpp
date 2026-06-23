@@ -17,10 +17,9 @@
 //#define MQTT_URL "mqtt://localhost:1885"
 #define MQTT_URL "mqtt://10.42.0.1"
 #define LOADCELL_CLIENTID "loadCellClient"
-#define LOADCELL_TOPIC "regal/esp32_01/status"
 
 /**
- * @brief A class that handles all the operations related to the load cell
+ * @brief A class that handles all the operations related to the load
  */
 class LoadCell: public QObject {
     Q_OBJECT
@@ -34,8 +33,10 @@ private:
     std::atomic<bool> loadcellInitialized = false;
     std::atomic<bool> clientConnected = false;
 
-    const std::string key = "W_left";
-    
+    const std::string loadcellTopic = "regal/esp32_01/status";
+    const std::string leftLoadcell = "W_left";
+    const std::string rightLoadCell = "W_right";
+
     double prevWeight = 0.0;
 
 public:

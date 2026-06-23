@@ -32,6 +32,11 @@ MainWindow::MainWindow(QWidget *parent)
     /* GRAPHICS VIEW */
     graphicsview = new GraphicsWindow(this);
 
+    /* PREDICTION MODULE */
+    //predModule = new PredictionModule(this);
+    //predModule->predictDemand(31);
+    //predModule->predictObtains(31);
+
     // START WAREHOUSE AGENTs
     agentThread->start(QThread::TimeCriticalPriority);
 }

@@ -70,11 +70,11 @@ void Camera::startCamera() {
 }
 
 void Camera::stopCamera() {
-    
     stopCam = true;
     camActive = false;
     emit isActive(camActive);
     //webcam.release();
+    std::cout << "Stopping camera Camera::stopCamera()" << std::endl;
     emit cameraMessage("Stopping camera...");
 } 
 
@@ -137,10 +137,9 @@ void Camera::runBaslerCamera() {
         emit isActive(true);
         if(!camera->IsGrabbing()) camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         while (camera->IsGrabbing()) {
-            if(stopCam) {
-                camera->StopGrabbing();
-                break;
-            }
+            //Das ist dafür da um stopCam Flag zu updaten
+            QCoreApplication::processEvents();
+            if(stopCam) break;
             camera->RetrieveResult(5000, ptrGrabResult, Pylon::TimeoutHandling_ThrowException);
             if(ptrGrabResult->GrabSucceeded()) {
                 formatConverter.Convert(pylonImage, ptrGrabResult);
@@ -150,37 +149,37 @@ void Camera::runBaslerCamera() {
                 int bytesPerPixel = 1;
                 uint64_t bytesPerLine = width * bytesPerPixel;
                 imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
-                //Create ROI-Image for workspace
-                
                 cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0,0,cv::INTER_LINEAR);
-                cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2BGR);
+                cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2RGB);
                 std::vector<Detection> detections = detector->detect(imgMatrix,0.9f);
                 detector->drawBoundingBox(imgMatrix, detections);
                 detectedImg = QImage(static_cast<const uchar*>(imgMatrix.data), imgMatrix.cols, imgMatrix.rows, imgMatrix.step, QImage::Format_RGB888).copy().convertToFormat(QImage::Format_RGB888);
-                //img = QImage(static_cast<const uchar*>(buffer), width, height, bytesPerLine, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_RGB32);
-                //detectedImg = objectDetector->detectObjects(imgMatrix, classes, net);
                 emit sendImage(detectedImg);
                 emit sendDetectedAmount(detections.size());
             }
         }
-        camera->StopGrabbing();
     } catch(Pylon::TimeoutException e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(Pylon::GenericException e) {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(cv::Exception &e) {
         std::cerr << "Opencv Exception: " << e.what() << "\n";
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(const std::exception &e) {
         std::cerr << "Std Exception: " << e.what() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     }
+    camera->StopGrabbing();
 }
 
 void Camera::captureImage() {
@@ -198,35 +197,36 @@ void Camera::captureImage() {
             int bytesPerPixel = 1;
             uint64_t bytesPerLine = width * bytesPerPixel;
             imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
-            //Create ROI-Image for workspace
-            //cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0,0,cv::INTER_LINEAR);
-            cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2BGR);
+            cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0,0,cv::INTER_LINEAR);
+            cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2RGB);
             std::vector<Detection> detections = detector->detect(imgMatrix,0.9f);
             detector->drawBoundingBox(imgMatrix, detections);
-            detectedImg = QImage(static_cast<const uchar*>(imgMatrix.data), imgMatrix.cols, imgMatrix.rows, imgMatrix.step, QImage::Format_Grayscale8).copy().convertToFormat(QImage::Format_BGR888);
-            int amount = detections.size();
-            camera->StopGrabbing();
-            emit cameraMessage("Detected Material amount: " + amount);
+            detectedImg = QImage(static_cast<const uchar*>(imgMatrix.data), imgMatrix.cols, imgMatrix.rows, imgMatrix.step, QImage::Format_RGB888).copy().convertToFormat(QImage::Format_RGB888);
             emit sendImage(detectedImg);
-            emit sendDetectedAmount(amount);
+            emit sendDetectedAmount(detections.size());
         }
     } catch(Pylon::TimeoutException e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(Pylon::GenericException e) {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(cv::Exception &e) {
         std::cerr << "Opencv Exception: " << e.what() << "\n";
+        camera->StopGrabbing();
         emit isActive(false);
         return;
     } catch(const std::exception &e) {
         std::cerr << "Std Exception: " << e.what() << '\n';
+        camera->StopGrabbing();
         emit isActive(false);
         return;
-    } 
+    }
+    camera->StopGrabbing();
 }
 
 void Camera::runEmulationCamera() {

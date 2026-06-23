@@ -4,7 +4,7 @@ RFID::RFID(QObject* parent):
 QObject(parent), consumeTimer(new QTimer(this)) {
     // consumeTimer->setSingleShot(true);
     // connect(consumeTimer, &QTimer::timeout, this, &RFID::startRFID);
-    client = new MQTTClient(MQTT_URL, RFID_CLIENTID, RFID_TOPIC);
+    client = new MQTTClient(MQTT_URL, RFID_CLIENTID, rfidTopic);
     connect(client, SIGNAL(mqttMessage(QString)), this, SLOT(clientMessage(QString)));
     this->isRfidInitialized = true;
 }

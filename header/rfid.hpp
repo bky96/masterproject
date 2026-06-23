@@ -3,6 +3,8 @@
 
 #include <iostream>
 #include <atomic>
+#include <vector>
+#include <string>
 
 #include <QObject>
 #include <QTimer>
@@ -17,8 +19,7 @@
 //#define MQTT_URL "mqtt://localhost:1885"
 #define MQTT_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
-#define RFID_TOPIC "F5"
-
+#define BOX_UID "E00401532085CD9C" 
 /**
  * @brief A class that handles all the operations related to RFID
  */
@@ -34,6 +35,7 @@ private:
     std::atomic<bool> isRfidInitialized = false;
     std::atomic<bool> clientConnected = false;
 
+    const std::string rfidTopic = "F5";
     const std::string key = "uid";
     
     int counter = 0;

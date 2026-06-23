@@ -16,7 +16,7 @@ QObject(parent), updateTimer(new QTimer(this)) {
     camera->moveToThread(camThread);
     connect(camThread, &QThread::started, camera, &Camera::run);
     connect(camThread, &QThread::finished, camera, &QObject::deleteLater);
-    connect(camera, &Camera::cameraMessage, this, &LogisticAgent::sensorMessage);
+    connect(camera, &Camera::cameraMessage, this, &LogisticAgent::message);
     connect(camera, &Camera::sendImage, this, &LogisticAgent::receiveImage);
     connect(camera, &Camera::sendDetectedClass, this, &LogisticAgent::receiveDetectedClass);
     connect(camera, &Camera::sendDetectedAmount, loop, [&](int amount) {
@@ -44,7 +44,7 @@ QObject(parent), updateTimer(new QTimer(this)) {
     rfid->moveToThread(rfidThread);
     connect(rfidThread, &QThread::started, rfid, &RFID::run);
     connect(rfidThread, &QThread::finished, rfid, &QObject::deleteLater);
-    connect(rfid, &RFID::rfidMessage, this, &LogisticAgent::sensorMessage);
+    connect(rfid, &RFID::rfidMessage, this, &LogisticAgent::message);
     connect(rfid, &RFID::isInitialized, [&](bool initialized) {
         this->rfidInitialized = initialized;
     });
@@ -64,7 +64,7 @@ QObject(parent), updateTimer(new QTimer(this)) {
     loadCell->moveToThread(loadCellThread);
     connect(loadCellThread, &QThread::started, loadCell, &LoadCell::run);
     connect(loadCellThread, &QThread::finished, loadCell, &QObject::deleteLater);
-    connect(loadCell, &LoadCell::loadcellMessage, this, &LogisticAgent::sensorMessage);
+    connect(loadCell, &LoadCell::loadcellMessage, this, &LogisticAgent::message);
     connect(loadCell, &LoadCell::isInitialized, [&](bool initialized) { 
         this->loadcellInitialized = initialized;
     });
@@ -81,6 +81,10 @@ QObject(parent), updateTimer(new QTimer(this)) {
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
     connect(dbHandler, SIGNAL(statusMessage(QString)), this, SLOT(sensorMessage(QString)));
+
+    /** PREDICTION MODULE */
+    predModule = new PredictionModule();
+    connect(predModule, &PredictionModule::message, this, &LogisticAgent::message);
 }
 
 LogisticAgent::~LogisticAgent() { 
@@ -117,6 +121,7 @@ void LogisticAgent::run() {
 
 void LogisticAgent::startUpdating() {  
     switch (agentState) {
+
         case AgentState::IDLE:
             emit sendAgentState(QString("IDLE"));
             executeIdleState();
@@ -132,6 +137,21 @@ void LogisticAgent::startUpdating() {
             executeProcessingState();
             break;
 
+        // case AgentState::WAITING_FOR_BOX:
+        //     emit sendAgentState(QString("WAITING FOR BOX"));
+        //     executeWaitingForBox();
+        //     break;
+
+        // case AgentState::MEASURING:
+        //     emit sendAgentState(QString("MEASURING"));
+        //     executeMeasuring();
+        //     break;
+
+        case AgentState::DONE:
+            emit sendAgentState(QString("DONE"));
+            executeDoneState();
+            break;
+
         case AgentState::ERROR:
             emit sendAgentState(QString("ERROR"));
             executeErrorState();
@@ -145,7 +165,7 @@ void LogisticAgent::startUpdating() {
     if(agentActive) {
         int nextInterval = 3000;
         if (agentState == AgentState::IDLE) nextInterval = 3000;
-        else if (agentState == AgentState::SCANNING) nextInterval = 5000;
+        else if (agentState == AgentState::SCANNING) nextInterval = 3000;
         else if (agentState == AgentState::PROCESSING) nextInterval = 3000;
         else nextInterval = 3000;
         QTimer::singleShot(nextInterval, this, &LogisticAgent::startUpdating);
@@ -204,8 +224,8 @@ void LogisticAgent::executeScanningState() {
             nextState = AgentState::PROCESSING;
             emit stopSingleImg();
         } else {
-            emit agentMessage("Nothing detected returning to IDLE state");
-            nextState = AgentState::IDLE;
+            emit agentMessage("Nothing detected scanning in 5 seconds again!");
+            nextState = AgentState::SCANNING;
         }
         mutex.unlock();
     }
@@ -218,16 +238,15 @@ void LogisticAgent::executeProcessingState() {
         if(!camActive) emit startCamera();
         // READING RFID UNTIL BOX IS PLACED IN SHELF
         if(!rfidActive) {
-            std::cout << "RFID is starting..." << std::endl;    
+            qDebug() << "RFID is starting...";    
             emit startRFID();
+            emit agentMessage("Box has been placed in shelf starting to read loadcells");
         }
         if(inShelf) {
-            emit agentMessage("Box has been placed in shelf starting to read loadcells");
             emit startLoadCell();
             if(determineStockMovement()) {
-                nextState = AgentState::IDLE;
                 printStatus("Processing DONE");
-                resetSensors();
+                nextState = AgentState::DONE;
             } else {
                 std::cout << "Stock movement not detected" << std::endl; 
                 nextState = AgentState::PROCESSING;
@@ -241,6 +260,16 @@ void LogisticAgent::executeProcessingState() {
     agentState = nextState;
 }
 
+// void LogisticAgent::executeWaitingForBox() {}
+
+void LogisticAgent::executeDoneState() {
+    emit agentMessage("PROCESS FINISHED SUCCESSFULLY!");
+    emit agentMessage("RESETTING PROGRESS AND STATE BACK TO IDLE ...");
+    resetSensors();
+    nextState = AgentState::IDLE;
+    agentState = nextState;
+}
+
 void LogisticAgent::executeErrorState() {
     stateResponse = false;
     std::cerr << "STOPPING AGENT, PLEASE RESTART SYSTEM" << std::endl;
@@ -251,13 +280,15 @@ void LogisticAgent::executeErrorState() {
 bool LogisticAgent::determineStockMovement() {
     std::cout << "Get current Loadcell: " << currentLoadCell << std::endl << "Previous Loadcell: " << prevLoadCell << std::endl;
     try {
-        if(currentLoadCell > prevLoadCell) {
+        if(currentLoadCell > prevLoadCell + LOADCELL_DEVIATION) {
             emit agentMessage("Material has been added to the box");
             dbHandler->updateStockAmount("stock_movements", detectedClassID, detectedAmounts, 1);
             return true;
-        } else if(currentLoadCell < prevLoadCell) {
+        } else if(currentLoadCell < prevLoadCell - LOADCELL_DEVIATION) {
             emit agentMessage("Material has been removed from the box");
             dbHandler->updateStockAmount("stock_movements", detectedClassID, -detectedAmounts, 1);
+            //prepareInputData();
+            //predModule->predictShortage(30,);
             return true;
         } else {
             emit agentMessage("No change in loadcell value");
@@ -269,7 +300,7 @@ bool LogisticAgent::determineStockMovement() {
     }
 }
 
-void LogisticAgent::sensorMessage(QString msg) {
+void LogisticAgent::message(QString msg) {
     emit agentMessage(msg);
 }
 

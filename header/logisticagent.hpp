@@ -21,15 +21,16 @@
 #include "loadcell.hpp"
 #include "inventorymanager.hpp"
 #include "databasehandler.hpp"
+#include "predictionmodule.hpp"
 
 #define MAX_TRIES 10
+#define LOADCELL_DEVIATION 5 //Gewichtabweichung von 5g
 
 enum class AgentState {
     IDLE,
     SCANNING,
     PROCESSING,
-    // WAITING_FOR_BOX,
-    // MEASURING,
+    DONE,
     ERROR
 };
 
@@ -45,6 +46,7 @@ private:
     RFID *rfid = nullptr;
     LoadCell *loadCell = nullptr;
     DatabaseHandler *dbHandler = nullptr;
+    PredictionModule *predModule;
 
     AgentState agentState = AgentState::IDLE;
     AgentState nextState = AgentState::IDLE;
@@ -86,8 +88,13 @@ private:
     void executeIdleState();
     void executeScanningState();
     void executeProcessingState();
+    // void executeWaitingForBox() {};
+    // void executeMeasuring() {};
+    void executeDoneState();
     void executeErrorState();
 
+    void prepareInputData();
+    
 public:
     /** @brief Constructs a Agent */
     LogisticAgent(QObject* parent = nullptr);
@@ -100,7 +107,7 @@ public:
     void resetSensors();
 
 public slots:
-    void sensorMessage(QString msg);
+    void message(QString msg);
     void receiveImage(const QImage&);
     //void receiveDetectedAmount(int amount);
     void receiveDetectedClass(int classID);
