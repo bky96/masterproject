@@ -67,7 +67,6 @@ void LoadCell::clientMessage(QString msg) {
         }
         if(jsonDoc.isObject()) {
             QJsonObject jsonObj = jsonDoc.object();
-            qDebug() << jsonObj;
             double keyValue = jsonObj.value(QString::fromStdString(leftLoadcell)).toDouble();
             std::cout << "Detecting current load value: " << keyValue << std::endl;
             emit loadcellMessage("Detecting current load value: " + QString::number(keyValue));

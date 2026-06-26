@@ -30,7 +30,7 @@ private:
 	int32_t id;
     pqxx::connection* dataBase;
     bool dB_connected;
-
+    std::vector<float> historyData;
     /**
      * @brief Prints element in a table like structure
      * @param t The element to print
@@ -87,6 +87,10 @@ public:
     
     void addMaterialToList(const std::string& tableName, std::vector<std::string> columns = {});
 
+    // INPUT DATA FOR PREDICTION MODELL
+    int getLagData(int shiftAmount);
+    float getMeanWeek();
+    float getStdWeek();
     /**
      * @brief Executes a SQL query command
      * @param queryMessage The SQL query to execute

@@ -16,10 +16,10 @@ CREATE TABLE IF NOT EXISTS materials (
 
 CREATE TABLE IF NOT EXISTS stock_movements (
     id SERIAL PRIMARY KEY,
-    material_id INT REFERENCES materials(id),
-    change_amount NUMERIC(10) NOT NULL,
+    material_id SMALLINT REFERENCES materials(id),
     user_id INT REFERENCES users(id),
+    demand INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(material_id, change_amount, user_id, created_at)
+    UNIQUE(material_id, user_id, created_at)
 );
 

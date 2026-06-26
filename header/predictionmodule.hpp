@@ -10,7 +10,8 @@
 #include <fstream>
 #include <string>
 #include <vector>
-#include <map>
+#include <numeric>
+#include <ctime>
 
 #include <QObject>
 
@@ -18,7 +19,17 @@
 
 #define BEDARF_FILE "/home/burak/workspace/masterproject/resources/predictionModell/random_forest_bedarf.onnx"
 #define BESCHAFFUNG_FILE "/home/burak/workspace/masterproject/resources/predictionModell/random_forest_beschaffung.onnx"
-#define PREDICTION_FILE "/home/burak/workspace/masterproject/resources/predictionModell/predictionModel.onnx"
+#define PREDICTION_FILE "/home/burak/workspace/masterproject/resources/predictionModell/xgboostModel.onnx"
+
+struct MODELFEATURES {
+    float dow; //Wochentag
+    float month; //Monat
+    float lag_day; //Gestern
+    float lag_week; //Letzte Woche
+    float mean_week; //Mittelwert bis zur letzten Woche
+    float std_week; //Standardabweichung bis zur letzten Woche
+};
+
 class PredictionModule : public QObject {
 Q_OBJECT
 private:

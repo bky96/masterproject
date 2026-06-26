@@ -152,7 +152,7 @@ void DatabaseHandler::updateStockAmount(const std::string& tableName, int32_t ma
             int newStock = currentStock + amount;
 
             executeQueryCommand(
-                "INSERT INTO " + tableName + "( material_id, change_amount, user_id)" +
+                "INSERT INTO " + tableName + "( material_id, demand, user_id)" +
                 "VALUES ("+ std::to_string(materialID) + ", " + std::to_string(newStock) + ", " + std::to_string(userID) + ");"
             );
         }
@@ -201,4 +201,78 @@ void DatabaseHandler::addMaterialToList(const std::string& tableName, std::vecto
     } else {
         emit statusMessage("Establish a connection to the database first.");
     }
+}
+
+int DatabaseHandler::getLagData(int shiftAmount) {
+    int lagDemand;
+    if(dB_connected) {
+        try{
+            std::cout << "Interval Data: " << shiftAmount << " day" << std::endl;
+            pqxx::work worker(*dataBase);
+            pqxx::result result;
+            result = worker.exec("SELECT FLOOR(AVG(demand)) FROM stock_movements WHERE created_at::date = (CURRENT_DATE - INTERVAL '" + std::to_string(shiftAmount) + " day ')");
+            worker.commit();
+            for(auto const &row: result){
+                for(auto const &field : row) {
+                    lagDemand = field.as<float>();
+                    //std::cout <<"Database data" << lagDemand << std::endl;
+                }
+            }
+            return lagDemand;
+        } catch(const std::exception& e){
+            std::cerr << e.what() << '\n';
+        }
+    }
+    return 0;
+}
+
+
+float DatabaseHandler::getMeanWeek() {
+    std::vector<float> meanWeek;
+    if(dB_connected) {
+        try{
+            pqxx::work worker(*dataBase);
+            pqxx::result result;
+            result = worker.exec(
+                "SELECT AVG(ABS(demand)) OVER (ORDER BY created_at RANGE BETWEEN INTERVAL '6 day' PRECEDING AND CURRENT ROW) AS avg_range FROM stock_movements;"
+            );
+            worker.commit();
+            for(auto const &row: result){
+                meanWeek.push_back(row["avg_range"].as<float>());
+            }
+            //for (auto it : meanWeek) {
+            //    std::cout << it << std::endl;
+            //}
+            return meanWeek.back();
+        } catch(const std::exception& e){
+            std::cerr << e.what() << '\n';
+        }
+    }
+    return 0.0;
+}
+
+float DatabaseHandler::getStdWeek() {
+    std::vector<float> stdWeek;
+    if(dB_connected) {
+        try{
+            pqxx::work worker(*dataBase);
+            pqxx::result result;
+            result = worker.exec(
+                "SELECT STDDEV(ABS(demand)) OVER (ORDER BY created_at RANGE BETWEEN INTERVAL '6 day' PRECEDING AND CURRENT ROW) AS std_range FROM stock_movements;"
+            );
+            worker.commit();
+            for(auto const &row: result){
+                for(auto const &field: row) {
+                    if (!field.is_null()) stdWeek.push_back(field.as<float>());
+                }
+            }
+            //for (auto it : stdWeek) {
+            //    std::cout << it << std::endl;
+            //}
+            return stdWeek.back();   
+        } catch(const std::exception& e){
+            std::cerr << e.what() << '\n';
+        }
+    }
+    return 0.0;
 }
