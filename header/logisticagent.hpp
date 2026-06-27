@@ -46,7 +46,7 @@ private:
     RFID *rfid = nullptr;
     LoadCell *loadCell = nullptr;
     DatabaseHandler *dbHandler = nullptr;
-    PredictionModule *predModule;
+    PredictionModule *predModule = nullptr;
 
     AgentState agentState = AgentState::IDLE;
     AgentState nextState = AgentState::IDLE;
@@ -65,8 +65,10 @@ private:
 
     bool stateResponse = false;
 
-    double prevLoadCell = 0.0;
+    double refLoadCell = 0.0;
     double currentLoadCell = 0.0; 
+
+    std::vector<int> currentStockAmount;
 
     std::atomic<bool> inShelf = false;
     std::atomic<bool> agentActive = false;

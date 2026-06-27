@@ -216,7 +216,8 @@ void LogisticAgent::executeIdleState() {
 }
 
 void LogisticAgent::executeScanningState() {
-    prevLoadCell = currentLoadCell;
+    currentStockAmount = dbHandler->getDataFromTable<int>("materials","stock_amount");
+    refLoadCell = currentLoadCell;
     if(mutex.try_lock()) {
         emit shootImage();
         if(detectedAmounts > 0 ) {
@@ -278,17 +279,17 @@ void LogisticAgent::executeErrorState() {
 }
 
 bool LogisticAgent::determineStockMovement() {
-    std::cout << "Get current Loadcell: " << currentLoadCell << std::endl << "Previous Loadcell: " << prevLoadCell << std::endl;
+    std::cout << "Get current Loadcell: " << currentLoadCell << std::endl << "Previous Loadcell: " << refLoadCell << std::endl;
     try {
-        if(currentLoadCell > prevLoadCell + LOADCELL_DEVIATION) {
+        if(currentLoadCell > refLoadCell + LOADCELL_DEVIATION) {
             emit agentMessage("Material has been added to the box");
-            dbHandler->updateStockAmount("stock_movements", detectedClassID, detectedAmounts, 1);
+            dbHandler->updateStockAmount("materials", detectedClassID, detectedAmounts);
             return true;
-        } else if(currentLoadCell < prevLoadCell - LOADCELL_DEVIATION) {
+        } else if(currentLoadCell < refLoadCell - LOADCELL_DEVIATION) {
             emit agentMessage("Material has been removed from the box");
-            dbHandler->updateStockAmount("stock_movements", detectedClassID, -detectedAmounts, 1);
-            //prepareInputData();
-            //predModule->predictShortage(30,);
+            dbHandler->addStockMovement("stock_movements", detectedClassID, detectedAmounts, 1);
+            for(int i = 7; i > 0; i--) predModule->pushToList(static_cast<float>(dbHandler->getLagData(i)));
+            predModule->predictShortage(30, currentStockAmount.at(detectedClassID));
             return true;
         } else {
             emit agentMessage("No change in loadcell value");
@@ -340,7 +341,7 @@ void LogisticAgent::resetSensors() {
     rfidActive = false;
     loadcellActive = false;
     inShelf = false;
-    prevLoadCell = currentLoadCell;
+    refLoadCell = currentLoadCell;
 }
 
 void LogisticAgent::printStatus(const char* state) {
@@ -356,7 +357,7 @@ void LogisticAgent::printStatus(const char* state) {
     << "RFIDInitialized: " << rfidInitialized << std::endl
     << "loadCellInitialized: " << loadcellInitialized << std::endl
     << "currentLoadCell: " << currentLoadCell << std::endl
-    << "prevLoadCell: " << prevLoadCell << std::endl
+    << "prevLoadCell: " << refLoadCell << std::endl
     << "================================" << std::endl;
 }
 

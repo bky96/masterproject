@@ -1,5 +1,5 @@
-#ifndef DATABASE_HANDLER_HPP
-#define DATABASE_HANDLER_HPP
+#ifndef DATABASEHANDLER_HPP
+#define DATABASEHANDLER_HPP
 
 #include <iostream>
 #include <stdexcept>
@@ -89,8 +89,7 @@ public:
 
     // INPUT DATA FOR PREDICTION MODELL
     int getLagData(int shiftAmount);
-    float getMeanWeek();
-    float getStdWeek();
+
     /**
      * @brief Executes a SQL query command
      * @param queryMessage The SQL query to execute
@@ -104,7 +103,9 @@ public:
      * @param amount The amount to update
      * @param userID The id of the user performing the operation
      */
-    void updateStockAmount(const std::string& tableName, int32_t materialID, int amount, int32_t userID);
+    void updateStockAmount(const std::string& tableName, int32_t materialID, int amount);
+
+    void addStockMovement(const std::string& tablename, int32_t materialID, int amount, int32_t userID);
 
     template<typename T>
     std::vector<T> getDataFromTable(const std::string& tableName, const std::string& column) {
