@@ -4,8 +4,8 @@ LoadCell::LoadCell(QObject* parent):
 QObject(parent), consumeTimer(new QTimer(this)) {
     consumeTimer->setInterval(3000);
     connect(consumeTimer, &QTimer::timeout, this, &LoadCell::startLoadCell);
-    client = new MQTTClient(MQTT_URL, LOADCELL_CLIENTID, loadcellTopic);
-    connect(client, SIGNAL(mqttMessage(QString)), this, SLOT(clientMessage(QString)));
+    client = new MQTTClient(MQTT_LOADCELL_URL, LOADCELL_CLIENTID);
+    connect(client, SIGNAL(mqttMessage(QString,QString)), this, SLOT(clientMessage(QString,QString)));
     this->loadcellInitialized = true;
 }
 
@@ -47,13 +47,12 @@ void LoadCell::stopLoadCell() {
     emit isActive(loadcellActive);
 }
 
-void LoadCell::clientMessage(QString msg) {    
-    
+void LoadCell::clientMessage(QString topic, QString msg) {    
     if(msg.isEmpty()) {
         std::cout << "msg was empty" << std::endl;
-        emit loadCellValue(prevWeight);
         return;
-    }     
+    }
+    double keyValue = 0.0;
     int jsonStart = msg.indexOf('{');
     if(jsonStart != -1) {
         QJsonParseError jsonError;
@@ -62,21 +61,34 @@ void LoadCell::clientMessage(QString msg) {
         if(jsonError.error != QJsonParseError::NoError) {
             std::cerr << "Error parsing JSON: " << jsonError.errorString().toStdString() << std::endl;
             emit loadcellMessage("Error occured while parsing JSON!");
-            emit loadCellValue(prevWeight);
             return;
         }
         if(jsonDoc.isObject()) {
             QJsonObject jsonObj = jsonDoc.object();
-            double keyValue = jsonObj.value(QString::fromStdString(leftLoadcell)).toDouble();
-            std::cout << "Detecting current load value: " << keyValue << std::endl;
+            switch (this->boxAtShelf)
+            {
+            case 5: // Links
+                std::cout << "Reading left loadcell" << std::endl;
+                keyValue = jsonObj.value(QString::fromStdString(leftLoadcell)).toDouble();
+                prevLeftWeight = keyValue;
+                break;
+            case 6: // Rechts
+                std::cout << "Reading right loadcell" << std::endl;
+                keyValue = jsonObj.value(QString::fromStdString(rightLoadCell)).toDouble();
+                prevRightWeight = keyValue;
+                break;
+            default:
+                emit loadcellMessage("Given shelf has no loadcell");
+                break;
+            }
+
+            std::cout << "Detecting current load value for shelf: " << boxAtShelf << " " << keyValue << std::endl;
             emit loadcellMessage("Detecting current load value: " + QString::number(keyValue));
             emit loadCellValue(keyValue);
-            prevWeight = keyValue;
             return;
         }
     } else {
         emit loadcellMessage("Received message is not in JSON format!");
-        emit loadCellValue(prevWeight);
         return;
     }
 }
@@ -86,9 +98,13 @@ void LoadCell::checkConnection() {
         this->loadcellInitialized = true;
         emit isInitialized(loadcellInitialized);
         std::cout << "Establishing loadcell connection ..." << std::endl;
-        clientConnected = client->establishConnection();
+        clientConnected = client->establishConnection(loadcellTopic,qos);
         emit isActive(clientConnected);
     } else {
         std::cout << "Loadcell already connected!" << std::endl;
     } 
+}
+
+void LoadCell::setShelf(int shelf) {
+    this->boxAtShelf = shelf;
 }

@@ -51,8 +51,15 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(rfid, &RFID::isActive, [&](bool active) { 
         this->rfidActive = active;
     });
-    connect(rfid, &RFID::inShelf, [&](bool inShelf) { 
+    connect(rfid, &RFID::inShelf, [&](bool inShelf, int number) { 
         this->inShelf = inShelf;
+        this->shelfNumber = number;
+
+        if(inShelf) {
+            this->rfidActive = false;
+        } else {
+            this->rfidActive = false;
+        }
     });
     connect(this, &LogisticAgent::startRFID, rfid, &RFID::startRFID);
     connect(this, &LogisticAgent::stopRFID, rfid, &RFID::stopRFID);
@@ -77,10 +84,12 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(this, &LogisticAgent::startLoadCell, loadCell, &LoadCell::startTimer);
     connect(this, &LogisticAgent::stopLoadCell, loadCell, &LoadCell::stopLoadCell);
     connect(this, &LogisticAgent::startLoadCellOnce, loadCell, &LoadCell::readLoadCellOnce);
+    connect(this, &LogisticAgent::setShelf, loadCell, &LoadCell::setShelf);
+    
     /** DATABASEHANDLER */
     dbHandler = new DatabaseHandler();
     dbHandler->connect();
-    connect(dbHandler, SIGNAL(statusMessage(QString)), this, SLOT(sensorMessage(QString)));
+    connect(dbHandler, &DatabaseHandler::statusMessage, this, &LogisticAgent::message);
 
     /** PREDICTION MODULE */
     predModule = new PredictionModule();
@@ -136,16 +145,6 @@ void LogisticAgent::startUpdating() {
             emit sendAgentState(QString("PROCESSING"));
             executeProcessingState();
             break;
-
-        // case AgentState::WAITING_FOR_BOX:
-        //     emit sendAgentState(QString("WAITING FOR BOX"));
-        //     executeWaitingForBox();
-        //     break;
-
-        // case AgentState::MEASURING:
-        //     emit sendAgentState(QString("MEASURING"));
-        //     executeMeasuring();
-        //     break;
 
         case AgentState::DONE:
             emit sendAgentState(QString("DONE"));
@@ -239,11 +238,11 @@ void LogisticAgent::executeProcessingState() {
         if(!camActive) emit startCamera();
         // READING RFID UNTIL BOX IS PLACED IN SHELF
         if(!rfidActive) {
-            qDebug() << "RFID is starting...";    
-            emit startRFID();
-            emit agentMessage("Box has been placed in shelf starting to read loadcells");
+            scanningForBox();
         }
         if(inShelf) {
+            std::cout << "Starte mit den Waegezellen" << std::endl;
+            emit setShelf(shelfNumber);
             emit startLoadCell();
             if(determineStockMovement()) {
                 printStatus("Processing DONE");
@@ -253,7 +252,7 @@ void LogisticAgent::executeProcessingState() {
                 nextState = AgentState::PROCESSING;
             }
         } else {
-            std::cout << std::boolalpha << "Box in shelf: " << inShelf << std::endl;
+            std::cout << std::boolalpha << "Box not in shelf: " << inShelf << std::endl;
             nextState = AgentState::PROCESSING;
         }   
         mutex.unlock();
@@ -276,6 +275,12 @@ void LogisticAgent::executeErrorState() {
     std::cerr << "STOPPING AGENT, PLEASE RESTART SYSTEM" << std::endl;
     stopAgent = true;
     //CURRENTLY STUCK IN ERROR STATE NO RECOVER
+}
+
+int LogisticAgent::scanningForBox() {
+    qDebug() << "RFID is starting...";    
+    emit startRFID();
+    return 0;
 }
 
 bool LogisticAgent::determineStockMovement() {

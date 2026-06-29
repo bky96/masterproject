@@ -4,15 +4,10 @@ MQTTClient::MQTTClient() {
     client = new mqtt::async_client(url, clientId);
 }
 
-MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::string &topic):
-url(url), clientId(clientId), topic(topic) {
+MQTTClient::MQTTClient(const std::string &url, const std::string &clientId):
+url(url), clientId(clientId) {
    client = new mqtt::async_client(url, clientId);
 }
-
-// MQTTClient::MQTTClient(const std::string &url, const std::string &clientId, const std::vector<std::string> &topics):
-// url(url), clientId(clientId), multipleTopics(topics) {
-//     client = new mqtt::async_client(url, clientId);
-// }
 
 MQTTClient::~MQTTClient() {
     client->disconnect();
@@ -20,13 +15,16 @@ MQTTClient::~MQTTClient() {
     delete client;
 }
 
-bool MQTTClient::establishConnection() {
+bool MQTTClient::establishConnection(const std::vector<std::string> &topics, const std::vector<int> &qos ) {
     try {
-        auto topics = mqtt::string_collection(multipleTopics);
+        for(auto t: topics) std::cout << t << " ";
+        std::cout << std::endl;
+        for(auto q: qos) std::cout << q << " ";
+        std::cout << std::endl;
         mqtt::connect_response response = client->connect(connOpts)->get_connect_response();
         std::cout << "CONNECTED to the MQTT Server ..." << std::endl;
         if(!response.is_session_present()) {
-            client->subscribe(topic,1);
+            client->subscribe(mqtt::string_collection::create(topics),qos)->wait();
             std::cout << "SUBSCRIBED to topic '" << topic << "'..." << std::endl;
         } else {
             std::cout << "Session present. Skipping subscription!" << std::endl;
@@ -50,8 +48,8 @@ bool MQTTClient::disconnect() {
 
 void MQTTClient::consumeMessage(const std::string& exitMessage) {
     if(!client->is_connected()) {
-        std::cerr << "Client is not connected! Establishing connection first" << std::endl;
-        establishConnection();
+        std::cerr << "Client is not connected! Establish connection first" << std::endl;
+        //establishConnection();
         //return;
     }
     try {
@@ -61,16 +59,16 @@ void MQTTClient::consumeMessage(const std::string& exitMessage) {
             auto msg = client->consume_message();
             std::string tempMsg = "";
             if(msg) {
-                if(msg->get_topic() == topic && msg->to_string() == exitMessage) {
-                    std::cout << "Exit message received.\nAt topic " << msg->get_topic() << std::endl;
+                if(msg->get_topic() == topic && msg->to_string().find(exitMessage) != std::string::npos) {
+                    std::cout << "Box found in shelf " << msg->get_topic() << std::endl;
                     client->stop_consuming();
                     break;
                 }
                 if(msg->to_string() == tempMsg) {
                     std::cout << "Ignoring duplicate message" << std::endl;
                 }
-                std::cout << "Received message: " << msg->to_string() << std::endl;
-                emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
+                std::cout << "Received message in Topic " << msg->get_topic() << ": " << msg->to_string() << std::endl;
+                //emit mqttMessage("Received message in Topic (\"" + QString::fromStdString(msg->get_topic()) + "\"): \n" + QString::fromStdString(msg->to_string()));
                 tempMsg = msg->to_string();
             }
             else if(!client->is_connected()) {
@@ -93,8 +91,8 @@ void MQTTClient::consumeMessageOnce() {
         client->start_consuming();
         auto msg = client->consume_message();
         if(msg) {
-            std::cout << "Received message: " << msg->to_string();
-            emit mqttMessage(QString::fromStdString(msg->to_string()));
+            std::cout << "Received message: "<< msg->get_topic()  << " " << msg->to_string();
+            emit mqttMessage(QString::fromStdString(msg->get_topic()),QString::fromStdString(msg->to_string()));
         } else if(!client->is_connected()) {
             std::cout << "Lost connection" << std::endl;
         } else if (msg == nullptr) {

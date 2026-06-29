@@ -24,26 +24,24 @@ private:
     std::string clientId;
     std::string topic;
 
-    mqtt::string_collection multipleTopics;
     mqtt::async_client* client;
     mqtt::connect_options connOpts = mqtt::connect_options_builder().keep_alive_interval(std::chrono::seconds(45)).clean_session().finalize();
 
 public:
     MQTTClient();
-    MQTTClient(const std::string& url, const std::string &clientId, const std::string &topic);
-//    MQTTClient(const std::string& url, const std::string &clientId, const std::vector<std::string> &topics);
+    MQTTClient(const std::string& url, const std::string &clientId);
     ~MQTTClient();
 
     void consumeMessage(const std::string& exitMessage);
     void consumeMessageOnce();
-    bool establishConnection();
+    bool establishConnection(const std::vector<std::string> &topics, const std::vector<int> &qos);
     bool disconnect();
 
 public slots:
     void stopConsuming();
 
 signals:
-    void mqttMessage(QString);
+    void mqttMessage(QString topic, QString message);
 };
 
 #endif // MQTTCLIENT_HPP

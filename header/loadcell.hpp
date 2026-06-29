@@ -3,7 +3,7 @@
 
 #include <iostream>
 #include <atomic>
-
+#include <string>
 #include <QObject>
 #include <QTimer>
 #include <QJsonArray>
@@ -14,8 +14,8 @@
 
 #include "mqttclient.hpp"
 
-//#define MQTT_URL "mqtt://localhost:1885"
-#define MQTT_URL "mqtt://10.42.0.1"
+//#define MQTT_URL "mqtt://10.42.0.1"
+#define MQTT_LOADCELL_URL "mqtt://10.42.0.1"
 #define LOADCELL_CLIENTID "loadCellClient"
 
 /**
@@ -33,12 +33,14 @@ private:
     std::atomic<bool> loadcellInitialized = false;
     std::atomic<bool> clientConnected = false;
 
-    const std::string loadcellTopic = "regal/esp32_01/status";
+    std::vector<std::string> loadcellTopic {"regal/esp32_01/status"};
+    std::vector<int> qos {0};
+    int boxAtShelf = 0;
     const std::string leftLoadcell = "W_left";
     const std::string rightLoadCell = "W_right";
 
-    double prevWeight = 0.0;
-
+    double prevLeftWeight = 0.0;
+    double prevRightWeight = 0.0;
 public:
     /**
      * @brief Constructs a LoadCell object
@@ -55,11 +57,12 @@ public:
     void checkConnection();
 
 public slots:
-    void clientMessage(QString msg);
+    void clientMessage(QString topic, QString msg);
     void startLoadCell();
     void stopLoadCell();
     void readLoadCellOnce();
     void startTimer();
+    void setShelf(int);
     
 signals:
     void loadcellMessage(QString);

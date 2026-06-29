@@ -2,10 +2,8 @@
 
 RFID::RFID(QObject* parent): 
 QObject(parent), consumeTimer(new QTimer(this)) {
-    // consumeTimer->setSingleShot(true);
-    // connect(consumeTimer, &QTimer::timeout, this, &RFID::startRFID);
-    client = new MQTTClient(MQTT_URL, RFID_CLIENTID, rfidTopic);
-    connect(client, SIGNAL(mqttMessage(QString)), this, SLOT(clientMessage(QString)));
+    client = new MQTTClient(MQTT_RFID_URL, RFID_CLIENTID);
+    connect(client, SIGNAL(mqttMessage(QString, QString)), this, SLOT(clientMessage(QString, QString)));
     this->isRfidInitialized = true;
 }
 
@@ -26,13 +24,8 @@ void RFID::startRFID() {
         rfidActive = true;
         emit isActive(rfidActive);
         std::cout << "Starting RFID::startRFID()..." << std::endl;
-        client->consumeMessageOnce(); //QTimer::singleShot(3000, client, &MQTTClient::consumeMessageOnce);
+        client->consumeMessageOnce();
     }
-//    QTimer::singleShot(3000, this, &RFID::startRFID);
-//    std::cout << "Starting RFID..." << std::endl;
-//    if(!clientConnected) {
-//        emit rfidMessage("Establishing connection to MQTT Server...");
-//        clientConnected = client->establishConnection();
 }
 
 void RFID::stopRFID() {
@@ -41,13 +34,13 @@ void RFID::stopRFID() {
     emit isActive(false);
 }
 
-void RFID::clientMessage(QString msg) {
-    
+void RFID::clientMessage(QString topic, QString msg) {
     if(msg.isEmpty()) {
         std::cout << "msg was empty" << std::endl;
-        emit inShelf(false);
+        emit inShelf(false, -1);
         return;
     }
+    std::cout << msg.toStdString() << std::endl;
     int jsonStart = msg.indexOf('{');
     if(jsonStart != -1) {
         QJsonParseError jsonError;
@@ -56,21 +49,34 @@ void RFID::clientMessage(QString msg) {
         if(jsonError.error != QJsonParseError::NoError) {
             std::cerr << "Error parsing JSON: " << jsonError.errorString().toStdString() << std::endl;
             emit rfidMessage("Error occured while parsing JSON!");
-            emit inShelf(false);
+            rfidActive = false;
+            emit isActive(false);
+            emit inShelf(false, -1);
             return;
         }
         if(jsonDoc.isObject()) {
             QJsonObject jsonObj = jsonDoc.object();
             QString keyValue = jsonObj.value(QString::fromStdString(key)).toString();
-            emit rfidMessage("Box with the uid: " + keyValue + " is in shelf!");
-            std::cout << keyValue.toStdString() << std::endl;
-            emit inShelf(true);
-            return;
+            std::cout << "IN TOPIC: " << topic.toStdString() << " " << keyValue.toStdString() << std::endl;
+            if (keyValue.contains(QString(BOX_UID))) {
+                emit rfidMessage("Box with the uid: " + keyValue + " was found in shelf " + topic + "!");
+                std::cout << keyValue.toStdString() << std::endl;
+                emit inShelf(true, shelf.at(topic.toStdString()));
+                return;
+            }
+            else {
+                std::cout << "Box not found!" << std::endl;
+                rfidActive = false;
+                emit isActive(false);
+                emit inShelf(false, -1);
+            }
         }
     } else {
         emit rfidMessage("Received message is not in JSON format!");
         std::cout << "couldnt parse json" << std::endl;
-        emit inShelf(false);
+        rfidActive = false;
+        emit isActive(false);
+        emit inShelf(false, -1);
         return;
     }
 }
@@ -80,8 +86,20 @@ void RFID::checkConnection() {
         this->isRfidInitialized = true;
         emit isInitialized(isRfidInitialized);
         std::cout << "Establishing rfid connection..." << std::endl;
-        clientConnected = client->establishConnection();
+        clientConnected = client->establishConnection(rfidTopic,qos);
     } else {
         std::cout << "RFID already connected!" << std::endl;
     }
+}
+
+int RFID::testRun() {
+    int fach = 0;
+    if(isRfidInitialized) {
+        int fach = 0;
+        client->establishConnection(rfidTopic,qos);
+        client->consumeMessage("E00401532085CD9C");
+    } else {
+        std::cout << "RFID not initialized" << std::endl;
+    }
+    return fach;
 }

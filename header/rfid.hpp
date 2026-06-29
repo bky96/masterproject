@@ -5,6 +5,7 @@
 #include <atomic>
 #include <vector>
 #include <string>
+#include <map>
 
 #include <QObject>
 #include <QTimer>
@@ -15,9 +16,9 @@
 #include <QJsonParseError>
 
 #include "mqttclient.hpp"
+#include "mqtt/string_collection.h"
 
-//#define MQTT_URL "mqtt://localhost:1885"
-#define MQTT_URL "mqtt://10.42.0.1"
+#define MQTT_RFID_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define BOX_UID "E00401532085CD9C" 
 /**
@@ -35,9 +36,12 @@ private:
     std::atomic<bool> isRfidInitialized = false;
     std::atomic<bool> clientConnected = false;
 
-    const std::string rfidTopic = "F5";
-    const std::string key = "uid";
+    std::vector<std::string> rfidTopic{"F5","F6"};
+    std::vector<int> qos {0,0};
     
+    const std::string key = "uid";
+    const std::map<std::string, int> shelf {{"F5", 5},{"F6", 6}};
+
     int counter = 0;
 
 public:
@@ -55,8 +59,10 @@ public:
 
     void checkConnection();
 
+    int testRun();
+
 public slots:
-    void clientMessage(QString msg);
+    void clientMessage(QString topic, QString msg);
     void startRFID();
     void stopRFID();
 
@@ -64,7 +70,7 @@ signals:
     void rfidMessage(QString);
     void isInitialized(bool);
     void isActive(bool);
-    void inShelf(bool);
+    void inShelf(bool, int);
 };
 
 #endif // RFID_HPP

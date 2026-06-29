@@ -62,6 +62,7 @@ private:
     int idleTry = 0;
     int detectedAmounts = 0;
     int detectedClassID = 0;
+    int shelfNumber = 0;
 
     bool stateResponse = false;
 
@@ -90,8 +91,8 @@ private:
     void executeIdleState();
     void executeScanningState();
     void executeProcessingState();
-    // void executeWaitingForBox() {};
-    // void executeMeasuring() {};
+    int scanningForBox();
+    //void executeMeasuring();
     void executeDoneState();
     void executeErrorState();
 
@@ -130,6 +131,7 @@ signals:
     void startLoadCell();
     void startLoadCellOnce();
     void stopLoadCell();
+    void setShelf(int);
 };
 
 #endif // LOGISTICAGENT_HPP

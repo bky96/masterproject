@@ -147,18 +147,34 @@ int PredictionModule::getMaterialDelivery(Material &m, int currentDay) {
 
 void PredictionModule::printStockoutMessage(int days) {
     std::cout << std::endl << std::endl;
-    std::cout << "PREDICTING STOCK SHORTAGE FOR THE NEXT: " << days << " days!" << std::endl
-    << "===============================================" << std::endl
-    << "Material: " << material->getName() << std::endl
-    << "Current amount: " << material->getStockAmount() << std::endl
-    << "Next delivery will be in " << material->getDeliveryTime() << " days, with " 
-    << material->getDeliveryAmount() << " materials!" << std::endl
-    << "===============================================" << std::endl;
+    QString msg = QString(
+        "PREDICTING STOCK SHORTAGE FOR THE NEXT: " + QString::number(days) + " days!\n"
+        + "=================================================\n"
+        + "Material: \t" + QString::fromStdString(material->getName()) + "\n"
+        + "Current amount: \t" + QString::number(material->getStockAmount()) + "\n"
+        + "Next delivery will be in " + QString::number(material->getDeliveryTime()) + " days, with " 
+        + QString::number(material->getDeliveryAmount()) + " materials!\n"
+        + "=================================================\n"
+    );
     if(stockoutCount != 0) {
-        std::cout << "Predicted Stockouts " << stockoutCount << " it will be in days:" << std::endl;
-        for(auto it: stockoutDays) std::cout << " Day: " << it << " ";    
+        msg.append("Predicted Stockouts " + QString::number(stockoutCount) + " it will be in days:\n");
+        for(auto it: stockoutDays) msg.append(" Day: " + QString::number(it) + " "); 
     } else {
-        std::cout << "No stockouts have been predicted in the next " << days << " days!" <<std::endl;
+        msg.append("No stockouts have been predicted in the next " + QString::number(days) + " days!");
     }
-    std::cout << std::endl << std::endl;
+    emit message(msg);
+    // std::cout << "PREDICTING STOCK SHORTAGE FOR THE NEXT: " << days << " days!" << std::endl
+    // << "===============================================" << std::endl
+    // << "Material: " << material->getName() << std::endl
+    // << "Current amount: " << material->getStockAmount() << std::endl
+    // << "Next delivery will be in " << material->getDeliveryTime() << " days, with " 
+    // << material->getDeliveryAmount() << " materials!" << std::endl
+    // << "===============================================" << std::endl;
+    // if(stockoutCount != 0) {
+    //     std::cout << "Predicted Stockouts " << stockoutCount << " it will be in days:" << std::endl;
+    //     for(auto it: stockoutDays) std::cout << " Day: " << it << " ";    
+    // } else {
+    //     std::cout << "No stockouts have been predicted in the next " << days << " days!" <<std::endl;
+    // }
+    // std::cout << std::endl << std::endl;
 }

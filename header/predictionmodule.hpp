@@ -57,8 +57,9 @@ public:
     int getMaterialDelivery(Material &m, int currentDay);
     void printStockoutMessage(int days);
 
-    signals:
+signals:
     void message(QString);
+
 public slots:
 
 };
