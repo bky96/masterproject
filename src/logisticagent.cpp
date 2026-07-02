@@ -300,7 +300,7 @@ bool LogisticAgent::determineStockMovement() {
             emit agentMessage("No change in loadcell value");
             return false;
         }
-    } catch(std::exception& e) {
+    } catch(const std::exception& e) {
         std::cerr << "Error occured: " << e.what() << "!" << std::endl;
         return false;
     }

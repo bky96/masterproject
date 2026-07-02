@@ -6,9 +6,6 @@ QObject(parent), singleImg(new QTimer(this)), startLive(new QTimer(this)) {
     startLive->setSingleShot(true);
     connect(startLive, &QTimer::timeout, this, &Camera::runBaslerCamera);
     
-    //singleImg->setInterval(5000);
-    //connect(singleImg, &QTimer::timeout, this, &Camera::captureImage);
-
     detector = new YOLO11Detector(MODEL_FILE, CLASSES_FILE, false);
 }
 
@@ -17,7 +14,7 @@ Camera::~Camera() {
         try {
             Pylon::PylonTerminate();
             isCamInitialized = false;
-        } catch(Pylon::GenericException e) {
+        } catch(const Pylon::GenericException& e) {
             std::string error = e.GetDescription();
             std::cerr << error << std::endl;
         }
@@ -26,16 +23,6 @@ Camera::~Camera() {
 }
 
 void Camera::run() {
-    // if(!isCamInitialized) {
-    //     emit cameraMessage("Camera initialized!");
-    //     std::cout << "Camera initialized" << std::endl;
-    //     this->isCamInitialized = true;
-    //     emit isInitialized(isCamInitialized);
-    // } else {
-    //     emit cameraMessage("Camera has been initialized");
-    //     std::cout << "Camera has been initialized" << std::endl;
-    //     emit isInitialized(isCamInitialized);
-    // }
     Pylon::PylonInitialize();
     initializeResponse = initializeBaslerCamera();
     if(!initializeResponse) {
@@ -51,48 +38,33 @@ void Camera::run() {
 void Camera::startCamera() {
     std::cout << "Starting camera ..." << std::endl;
     stopCam = false;
-    
-    // BASLER CAMERA
+
     if(!camActive) {
         camActive = true;
         emit isActive(camActive);
-        //runBaslerCamera();
         emit cameraMessage("Starting camera...");
         startLive->start(500);
     }
-
-    // if(!camActive) {
-    //     camActive = true;
-    //     emit isActive(camActive);
-    //     emit cameraMessage("Starting webcam...");
-    //     startLive->start(500);
-    // }
 }
 
 void Camera::stopCamera() {
     stopCam = true;
     camActive = false;
     emit isActive(camActive);
-    //webcam.release();
     std::cout << "Stopping camera Camera::stopCamera()" << std::endl;
     emit cameraMessage("Stopping camera...");
 } 
 
 void Camera::shootImage() {
-    //BASLER
     captureImage();
     camActive = false;
     emit isActive(camActive);
-    //Webcam
-    //captureWebcamImage();
 }
 
 void Camera::stopSingleImg() {
     std::cout << "Stopping single Image shooting" << std::endl;
     stopCam = true;
 }
-
-//================= BASLER CAMERA ====================
 
 void Camera::setupCameraConfig(Pylon::CInstantCamera &camera) {
     if(camera.IsGrabbing()) camera.StopGrabbing();
@@ -121,7 +93,7 @@ bool Camera::initializeBaslerCamera() {
         camera = new Pylon::CInstantCamera(Pylon::CTlFactory::GetInstance().CreateFirstDevice());
         if(!camera->IsOpen()) camera->Open();
         setupCameraConfig(*camera);
-    } catch(Pylon::GenericException e) {
+    } catch(const Pylon::GenericException& e) {
         emit cameraMessage("Error initializing camera: " + QString::fromStdString(e.GetDescription()));
         std::cerr << "Kamera konnte nicht geoeffnet werden: " << e.what() << std::endl;
         return false;
@@ -158,22 +130,22 @@ void Camera::runBaslerCamera() {
                 emit sendDetectedAmount(detections.size());
             }
         }
-    } catch(Pylon::TimeoutException e) {
+    } catch(const Pylon::TimeoutException& e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(Pylon::GenericException e) {
+    } catch(const Pylon::GenericException& e) {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(cv::Exception &e) {
+    } catch(const cv::Exception& e) {
         std::cerr << "Opencv Exception: " << e.what() << "\n";
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(const std::exception &e) {
+    } catch(const std::exception& e) {
         std::cerr << "Std Exception: " << e.what() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
@@ -205,22 +177,22 @@ void Camera::captureImage() {
             emit sendImage(detectedImg);
             emit sendDetectedAmount(detections.size());
         }
-    } catch(Pylon::TimeoutException e) {
+    } catch(const Pylon::TimeoutException& e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(Pylon::GenericException e) {
+    } catch(const Pylon::GenericException& e) {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(cv::Exception &e) {
+    } catch(const cv::Exception& e) {
         std::cerr << "Opencv Exception: " << e.what() << "\n";
         camera->StopGrabbing();
         emit isActive(false);
         return;
-    } catch(const std::exception &e) {
+    } catch(const std::exception& e) {
         std::cerr << "Std Exception: " << e.what() << '\n';
         camera->StopGrabbing();
         emit isActive(false);
@@ -255,71 +227,14 @@ void Camera::runEmulationCamera() {
                 emit sendImage(img);
             }
         }
-    } catch(Pylon::TimeoutException e) {
+    } catch(const Pylon::TimeoutException& e) {
         std::cerr << "Pylon Timeout Exception: " << e.GetDescription() << '\n';
         return;
-    } catch(Pylon::GenericException e) {
+    } catch(const Pylon::GenericException& e) {
         std::cerr << "Pylon Exception: " << e.GetDescription() << '\n';
         return;
-    } catch(const std::exception &e) {
+    } catch(const std::exception& e) {
         std::cerr << "OpenCV Exception: " << e.what() << '\n';
         return;
-    }
-}
-
-//================== WEBCAM =================
-
-void Camera::captureWebcamImage() {
-    cv::Mat frame;
-    if(!webcam.isOpened()) {
-        std::cout << "Starting webcam ..." << std::endl;
-        webcam.open(0);
-    }
-    bool grabSuccess = webcam.grab();
-    if(!grabSuccess) {
-        std::cout << "Image could not be loaded" << std::endl;
-        return;
-    }
-    bool retrieveSuccess = webcam.retrieve(frame);
-    if(!retrieveSuccess) {
-        std::cout << "Image could not be retrieved" << std::endl;
-        return;
-    }
-    std::vector<Detection> detections = detector->detect(frame, 0.9f);
-    detector->drawBoundingBox(frame, detections);
-    int amount = detections.size();
-    img = QImage(static_cast<const uchar*>(frame.data), frame.cols, frame.rows, frame.step, QImage::Format_BGR888).copy();//.convertToFormat(QImage::Format_RGB888);
-    std::cout << "Detected amount " << amount << std::endl;
-    emit sendImage(img);
-    emit sendDetectedAmount(amount);
-}
-
-void Camera::runWebcam() {
-    if(!webcam.isOpened()) {
-        std::cout << "Starting webcam ..." << std::endl;
-        webcam.open(0);
-    }
-    while (webcam.isOpened()) {
-        QCoreApplication::processEvents();
-        if(stopCam) {
-            webcam.release();
-            break;
-        }
-        cv::Mat frame;
-        bool isSuccess = webcam.grab();
-        if(!isSuccess) {
-            std::cout << "Image could not be loaded" << std::endl;
-            return;
-        }
-        webcam.retrieve(frame);
-        std::vector<Detection> detections = detector->detect(frame, 0.9f);
-        detector->drawBoundingBox(frame, detections);
-        int amount = detections.size();
-        img = QImage(static_cast<const uchar*>(frame.data), frame.cols, frame.rows, frame.step, QImage::Format_BGR888).copy();//.convertToFormat(QImage::Format_RGB888);
-        emit sendImage(img);
-        emit sendDetectedAmount(amount);
-        for(auto it: detections) {
-            emit sendDetectedClass(it.classId);
-        }
     }
 }

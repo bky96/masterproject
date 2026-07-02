@@ -83,7 +83,7 @@ void MainWindow::displayImage(const QImage &img) {
     }
     QImage scaledImage = img.scaled(
         ui->label_Videoplayer->size(),
-        Qt::KeepAspectRatio,
+        Qt::KeepAspectRatioByExpanding,
         Qt::FastTransformation
     );
 

@@ -22,7 +22,7 @@ GraphicsWindow::GraphicsWindow(QWidget *parent): QDialog(parent) {
     axisX->setTitleText("Date Time");
     axisX->setTickCount(10);
     
-    axisY->setTitleText("Stock Amount");
+    axisY->setTitleText("Daily Demand");
     axisY->setTickCount(10);
 
     chartView = new QChartView(chart);
@@ -46,20 +46,19 @@ GraphicsWindow::~GraphicsWindow() {
 void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
     series->clear();
     QStringList timestampList;
-    std::vector<std::string> stockTime = dbHandler->getDataFromTable<std::string>("stock_movements", "created_at");
-    
-    if(stockTime.empty()) {
+    std::vector<std::string> date = dbHandler->getDataFromTable<std::string>("stock_movements", "created_at");
+    if(date.empty()) {
         return;
     }
 
-    for (auto &it : stockTime) {
+    for (auto &it : date) {
         timestampList << it.c_str();
         std::cout << "Timestamp: " << it << std::endl;
     }
 
-    std::vector<int>stockAmount = dbHandler->getDataFromTable<int>("stock_movements", "change_amount");
-    for (auto &it: stockAmount) {
-        std::cout << "Stock Amount: " << it << std::endl;
+    std::vector<int>dailyDemand = dbHandler->getDataFromTable<int>("stock_movements", "demand");
+    for (auto &it: dailyDemand) {
+        std::cout << "Daily Demand: " << it << std::endl;
     }
 
     qint64 minX = LLONG_MAX;
@@ -70,10 +69,10 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
         QDate date = QDate::fromString(dateTimeString[0], "yyyy-MM-dd");
         QTime time = QTime::fromString(dateTimeString[1].left(8), "HH:mm:ss");
         QDateTime dateTime(date, time);
-        series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i]);
+        series->append(dateTime.toMSecsSinceEpoch(), dailyDemand[i]);
         
-        if(i + 1 < stockAmount.size())
-            series->append(dateTime.toMSecsSinceEpoch(), stockAmount[i+1]);
+        if(i + 1 < dailyDemand.size())
+            series->append(dateTime.toMSecsSinceEpoch(), dailyDemand[i+1]);
         
         minX = std::min(minX, dateTime.toMSecsSinceEpoch());
         maxX = std::max(maxX, dateTime.toMSecsSinceEpoch());
@@ -83,8 +82,8 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
         QDateTime::fromMSecsSinceEpoch(maxX)
     );
     axisY->setRange(
-        *std::min_element(stockAmount.begin(), stockAmount.end()), 
-        *std::max_element(stockAmount.begin(), stockAmount.end())
+        *std::min_element(dailyDemand.begin(), dailyDemand.end()), 
+        *std::max_element(dailyDemand.begin(), dailyDemand.end())
     );
     chart->addSeries(series);
 }
