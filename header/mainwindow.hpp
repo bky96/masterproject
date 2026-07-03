@@ -34,7 +34,7 @@ private:
     LogisticAgent* agent;
     DatabaseHandler *dbHandler;
     GraphicsWindow *graphicsview;
-    PredictionModule *predModule;
+
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();

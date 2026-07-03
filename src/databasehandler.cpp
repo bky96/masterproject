@@ -80,63 +80,6 @@ void DatabaseHandler::printTable(const std::string& tableName, std::vector<std::
     }
 }
 
-void DatabaseHandler::writeToCSV(const std::string& tableName, std::vector<std::string> columns) {
-    if (dB_connected) {
-        try {
-            pqxx::work worker(*dataBase);
-            std::ofstream outFile(FILEPATH);
-            if(!outFile.is_open()) {
-                std::cerr << "Failed to open file: " << FILEPATH << std::endl;
-                return;
-            }
-
-            if(columns.empty()) {
-                //Prints all columns 
-                pqxx::result result = worker.exec("SELECT column_name FROM information_schema.columns WHERE table_name = '" + tableName + "'");
-                for(auto const &row: result) {
-                    for(auto const &field: row) {
-                        outFile << field.c_str() << ";";
-                    }
-                }
-                outFile << "\n";
-                result =  worker.exec("SELECT * FROM " + tableName);
-                worker.commit();
-                for(auto const &row: result) {
-                    for (auto const &field: row) {
-                        outFile << field.c_str() << "; ";
-                    }
-                    outFile << "\n";
-                }
-            } else {
-                //Prints specified columns
-                for (auto it: columns) {
-                    outFile << it << "; ";
-                }
-
-                outFile << "\n";
-                pqxx::result result = worker.exec( "SELECT " 
-                    + std::accumulate(std::next(columns.begin()), columns.end(), columns.front(),
-                    [](std::string a, std::string b) { return a + ", " + b; }) 
-                    + " FROM " 
-                    + tableName);
-                worker.commit();
-                for(auto const &row:result) {
-                    for (auto const &field: row) {
-                        outFile << field.c_str() << "; ";
-                    }
-                    outFile << "\n";
-                }
-            }
-        }
-        catch(const std::exception& e) {
-            std::cerr << e.what() << '\n';
-        }
-        
-    } else {
-        emit statusMessage("Establish a connection to the database first.");
-    }
-}
-
 void DatabaseHandler::updateStockAmount(const std::string& tableName, int32_t materialID, int amount) {
     if(dB_connected) {
         try {
@@ -241,4 +184,61 @@ int DatabaseHandler::getLagData(int shiftAmount) {
         }
     }
     return 0;
+}
+
+void DatabaseHandler::writeToCSV(const std::string& tableName, std::vector<std::string> columns) {
+    if (dB_connected) {
+        try {
+            pqxx::work worker(*dataBase);
+            std::ofstream outFile(FILEPATH);
+            if(!outFile.is_open()) {
+                std::cerr << "Failed to open file: " << FILEPATH << std::endl;
+                return;
+            }
+
+            if(columns.empty()) {
+                //Prints all columns 
+                pqxx::result result = worker.exec("SELECT column_name FROM information_schema.columns WHERE table_name = '" + tableName + "'");
+                for(auto const &row: result) {
+                    for(auto const &field: row) {
+                        outFile << field.c_str() << ";";
+                    }
+                }
+                outFile << "\n";
+                result =  worker.exec("SELECT * FROM " + tableName);
+                worker.commit();
+                for(auto const &row: result) {
+                    for (auto const &field: row) {
+                        outFile << field.c_str() << "; ";
+                    }
+                    outFile << "\n";
+                }
+            } else {
+                //Prints specified columns
+                for (auto it: columns) {
+                    outFile << it << "; ";
+                }
+
+                outFile << "\n";
+                pqxx::result result = worker.exec( "SELECT " 
+                    + std::accumulate(std::next(columns.begin()), columns.end(), columns.front(),
+                    [](std::string a, std::string b) { return a + ", " + b; }) 
+                    + " FROM " 
+                    + tableName);
+                worker.commit();
+                for(auto const &row:result) {
+                    for (auto const &field: row) {
+                        outFile << field.c_str() << "; ";
+                    }
+                    outFile << "\n";
+                }
+            }
+        }
+        catch(const std::exception& e) {
+            std::cerr << e.what() << '\n';
+        }
+        
+    } else {
+        emit statusMessage("Establish a connection to the database first.");
+    }
 }

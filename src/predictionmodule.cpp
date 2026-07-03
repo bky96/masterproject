@@ -60,6 +60,7 @@ void PredictionModule::predictShortage(int days, int currentStock) {
             1
         );
         float* output_data = output_tensors[0].GetTensorMutableData<float>();
+        
         float todaysDemand = output_data[0];
         future_predictions.push_back(todaysDemand);
         std::cout << "[Day " << i << "]" << " Predicted Demand: " << todaysDemand << std::endl;

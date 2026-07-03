@@ -6,14 +6,6 @@
 #include <QDialog>
 #include <QtCharts>
 #include <QDateTime>
-// #include <QtCharts/QChart>
-// #include <QtCharts/QSplineSeries>
-// #include <QtCharts/QChartView>
-// #include <QtGui/QPainter>
-// #include <QBarCategoryAxis>
-// #include <QValueAxis>
-// #include <QDateTimeAxis>
-// #include <QAbstractAxis>
 
 #include <map>
 #include <ctime>
