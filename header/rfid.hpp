@@ -21,8 +21,9 @@
 #define MQTT_RFID_URL "mqtt://10.42.0.1"
 #define RFID_CLIENTID "rfidClient"
 #define BOX_UID "E00401532085CD9C" 
+
 /**
- * @brief A class that handles all the operations related to RFID
+ * @brief RFID Klasse fuer die RFID Antennen im Lager
  */
 class RFID: public QObject {
     Q_OBJECT
@@ -40,36 +41,79 @@ private:
     std::vector<int> qos {0,0};
     
     const std::string key = "uid";
+    
+    /** 
+     *  Map fuer die Faecher
+     * key = Topic von den RFIDs
+     * key = Fachnummer
+     */ 
     const std::map<std::string, int> shelf {{"F5", 5},{"F6", 6}};
 
     int counter = 0;
 
 public:
     /**
-     * @brief Constructs an RFID object
+     * @brief Konstruktor
      */
     RFID(QObject* parent = nullptr);
 
     /**
-     * @brief Destroys an RFID object
+     * @brief Destruktor
      */
     ~RFID();
-
+    
+    /**
+     * @brief Startpunkt Thread
+     */
     void run();
 
+    /**
+     * @brief Verbindung ueberpruefen
+     */
     void checkConnection();
 
-    int testRun();
-
 public slots:
+    /**
+     * @brief Nachrichten vom MQTT Client
+     * @param topic Topic
+     * @param msg Nachricht vom Client
+     */
     void clientMessage(QString topic, QString msg);
+
+    /**
+     * @brief RFID starten
+     */
     void startRFID();
+    
+    /**
+     * @brief RFID stoppen
+     */
     void stopRFID();
 
 signals:
+    /**
+     * @brief Nachricht von der RFID senden
+     * @param QString Nachricht
+     */
     void rfidMessage(QString);
+
+    /**
+     * @brief Signalisieren ob Klasse initialisiert wurde
+     * @param bool true = initialisiert; false= nicht initialisiert
+     */
     void isInitialized(bool);
+
+    /**
+     * @brief Signalisiere ob Klasse aktive Nachrichten ließt
+     * @param bool true = aktiv; false = nicht aktiv
+     */
     void isActive(bool);
+
+    /**
+     * @brief Senden wo die Bipolarkiste gefunden wurde
+     * @param bool true= gefunden, false=nicht gefunden
+     * @param int Die Zahl vom Lagerfach
+     */
     void inShelf(bool, int);
 };
 

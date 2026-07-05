@@ -20,91 +20,146 @@
 
 #include "det/YOLO11.hpp"
 
-#define CLASSES_FILE "/home/burak/workspace/masterproject/resources/classes.txt"
-#define MODEL_FILE "/home/burak/workspace/masterproject/resources/yolov11n.onnx"
+#define CLASSES_FILE "../resources/classes.txt"
+#define MODEL_FILE "../resources/yolov11n.onnx"
 
 /**
- * @brief A class that handles all the operations related to the camera
+ * @brief Kamera Klasse uebernimmt die Operationen der vorhandenen Basler Kamera
  */
 class Camera : public QObject 
 {
     Q_OBJECT
 private:
+    // Variable für die Objekterkennung
     YOLO11Detector* detector = nullptr;
 
+    //Fuer Threadhandling in Qt
     QTimer *singleImg = nullptr;
     QTimer *startLive = nullptr;
-    QImage img; 
-    QImage detectedImg;
     QMutex mutex;
 
+    //Bildverarbeitung fuer Qt
+    QImage img; 
+    QImage detectedImg;
+    
+    //Kamerakonfigurationen
     Pylon::CInstantCamera* camera = nullptr;
     Pylon::CImageFormatConverter formatConverter = Pylon::CImageFormatConverter();
     Pylon::CPylonImage pylonImage = Pylon::CPylonImage();
     Pylon::CGrabResultPtr ptrGrabResult = Pylon::CGrabResultPtr();
 
+    //Threadsichere Booleans
     std::atomic<bool> stopCam = false;
     std::atomic<bool> camActive = false;
     std::atomic<bool> isCamInitialized = false; 
     std::atomic<bool> initializeResponse = false;
     
-    std::vector<std::string> classes;
-    
-    cv::dnn::Net net;
-    cv::VideoCapture webcam;
-
+    /**
+     * @brief Aufsetzten der Basler Kamerakonfiguration
+     * 
+     * @param camera Kamera Variable
+     */
     void setupCameraConfig(Pylon::CInstantCamera &camera);
 
 public:
     /**
-     * @brief Constructs a Camera object
+     * @brief Konstruktor
+     * 
      */
     Camera(QObject* parent = nullptr);
 
     /**
-     * @brief Destroys the Camera object
+     * @brief Destruktor
      */
     ~Camera();
 
+    /**
+     * @brief Startpunkt Thread
+     */
     void run();
 
     /**
-     * @brief Starts the camera and begins to capture images
+     * @brief Kamera starten
      */
     void runBaslerCamera();
 
     /**
-     * @brief Starts the emulation camera for testing purposes
+     * @brief Kameraemulator starten
      */
     void runEmulationCamera();
 
     /**
-     * @brief Captures an image using the camera
+     * @brief Ein Bild von der Kamera schnappen
      */
     void captureImage();
 
     /**
-     * @brief Initializes and starts the Basler camera
-     * @return true if successful, false if not
+     * @brief Initialisiert die Basler Kamera
+     * @return true initialisiert, false nicht initialisiert
      */
     bool initializeBaslerCamera();
 
-    //TEST FUNCTIONS
-    void captureWebcamImage();
-    void runWebcam();
-
 public slots:
+    /**
+     * @brief Startet die Echtzeitübertragung der Kamera
+     */
     void startCamera();
+    /**
+     * @brief Stoppt die Echtzeitübertragung der Kamera
+     */
     void stopCamera();
+
+    /**
+     * @brief Schießt nur ein Bild von der Kamera
+     */
     void shootImage();
+
+    /**
+     * @brief Stoppe Einzelbild 
+     */
     void stopSingleImg();
 
 signals:
+    /**
+     * @brief Sende die ID der Objektklasse
+     * 
+     * @param int ID der Objektklasse
+     */
     void sendDetectedClass(int);
+
+    /**
+     * @brief Sende die Anzahl der erkannten Objekte
+     * 
+     * @param int Anzahl der gefundenen Objekte
+     */
     void sendDetectedAmount(int);
+
+    /**
+     * @brief Bild versenden, um in der GUI anzuzeigen
+     * 
+     * @param QImage Bild als QImage versenden
+     */
     void sendImage(const QImage&);
+
+    /**
+     * @brief Nachrichten von der Kamera
+     * 
+     * @param QString Kameranachricht
+     */
     void cameraMessage(QString);
+
+    /**
+     * @brief Signalisieren dass die Kamera initialisiert wurde oder nicht
+     * 
+     * @param bool Kamera initialisiert oder nicht
+     */
     void isInitialized(bool);
+
+    /**
+     * @brief Signalisieren dass die Kamera nun aktiv ist
+     * 
+     * @param bool Ob Kamera aktiv ist
+     */
     void isActive(bool);
 };
 

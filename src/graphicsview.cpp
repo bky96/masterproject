@@ -87,9 +87,3 @@ void GraphicsWindow::displayChart(DatabaseHandler* dbHandler) {
     );
     chart->addSeries(series);
 }
-
-void GraphicsWindow::loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values) {
-    if(timeStamps.empty() || values.empty() || timeStamps.size() != values.size()){
-        return;
-    }
-}

@@ -7,7 +7,7 @@ PredictionModule::PredictionModule(QObject *parent) : QObject(parent) {
     sessionOptions = new Ort::SessionOptions();
     sessionOptions->SetIntraOpNumThreads(1);
     predictionSession = new Ort::Session(*env, PREDICTION_FILE, *sessionOptions);
-    material = new Material("Bipolarplatte",0,96,4,380,3);
+    material = new Material("Bipolarplatte",0,50,4,380,3);
 }
 
 
@@ -27,7 +27,7 @@ void PredictionModule::predictShortage(int days, int currentStock) {
         std::cerr << "No history demand to predict on, please make sure there are data in the database!" << std::endl;
         return;
     }
-
+    //HIER IST ETWAS NICHT RICHTIG
     for(int i = 0; i <= days; i++) {
         int currentDayAmount = getMaterialDelivery(*material,i);
 
@@ -89,7 +89,7 @@ void PredictionModule::pushToList(float value) {
 std::tuple<float,float> PredictionModule::getDate(int index) {
     std::time_t timestamp;
     time(&timestamp);
-    timestamp += index * 86400; //86400s
+    timestamp += index * 86400; //86400 Sekunden = 1 Tag
     struct tm dateTime = *localtime(&timestamp);
     int day = dateTime.tm_mday;
     float dow = static_cast<float>(dateTime.tm_wday);
@@ -164,18 +164,4 @@ void PredictionModule::printStockoutMessage(int days) {
         msg.append("No stockouts have been predicted in the next " + QString::number(days) + " days!");
     }
     emit message(msg);
-    // std::cout << "PREDICTING STOCK SHORTAGE FOR THE NEXT: " << days << " days!" << std::endl
-    // << "===============================================" << std::endl
-    // << "Material: " << material->getName() << std::endl
-    // << "Current amount: " << material->getStockAmount() << std::endl
-    // << "Next delivery will be in " << material->getDeliveryTime() << " days, with " 
-    // << material->getDeliveryAmount() << " materials!" << std::endl
-    // << "===============================================" << std::endl;
-    // if(stockoutCount != 0) {
-    //     std::cout << "Predicted Stockouts " << stockoutCount << " it will be in days:" << std::endl;
-    //     for(auto it: stockoutDays) std::cout << " Day: " << it << " ";    
-    // } else {
-    //     std::cout << "No stockouts have been predicted in the next " << days << " days!" <<std::endl;
-    // }
-    // std::cout << std::endl << std::endl;
 }

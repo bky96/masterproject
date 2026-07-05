@@ -3,9 +3,10 @@
 Camera::Camera(QObject* parent) : 
 QObject(parent), singleImg(new QTimer(this)), startLive(new QTimer(this)) {
     
+    //QTimer Signal aufsetzen
     startLive->setSingleShot(true);
     connect(startLive, &QTimer::timeout, this, &Camera::runBaslerCamera);
-    
+    //Yolomodell initialisieren
     detector = new YOLO11Detector(MODEL_FILE, CLASSES_FILE, false);
 }
 
@@ -38,7 +39,7 @@ void Camera::run() {
 void Camera::startCamera() {
     std::cout << "Starting camera ..." << std::endl;
     stopCam = false;
-
+    //Falls Kamera nicht vorher aktiviert wurde
     if(!camActive) {
         camActive = true;
         emit isActive(camActive);
@@ -109,23 +110,30 @@ void Camera::runBaslerCamera() {
         emit isActive(true);
         if(!camera->IsGrabbing()) camera->StartGrabbing(Pylon::GrabStrategy_LatestImageOnly);
         while (camera->IsGrabbing()) {
-            //Das ist dafür da um stopCam Flag zu updaten
+            //Damit stopCam Flag aktualisiert wird
             QCoreApplication::processEvents();
             if(stopCam) break;
             camera->RetrieveResult(5000, ptrGrabResult, Pylon::TimeoutHandling_ThrowException);
             if(ptrGrabResult->GrabSucceeded()) {
                 formatConverter.Convert(pylonImage, ptrGrabResult);
+
                 int width = pylonImage.GetWidth();
                 int height = pylonImage.GetHeight();
                 const void* buffer = pylonImage.GetBuffer();
                 int bytesPerPixel = 1;
                 uint64_t bytesPerLine = width * bytesPerPixel;
+                //Bild von der Kamera in OpenCV Format ueberfuehren
                 imgMatrix = cv::Mat(ptrGrabResult->GetHeight(),ptrGrabResult->GetWidth(),CV_8UC1,(uint8_t*) pylonImage.GetBuffer());
+                //Bild verkleinern und mit Farbkanaelen erweitern 
                 cv::resize(imgMatrix, imgMatrix, cv::Size(640, 640),0,0,cv::INTER_LINEAR);
                 cv::cvtColor(imgMatrix, imgMatrix, cv::COLOR_GRAY2RGB);
+                //Objekterkennung
                 std::vector<Detection> detections = detector->detect(imgMatrix,0.9f);
+                //BoundingBox in imgMatrix schreiben
                 detector->drawBoundingBox(imgMatrix, detections);
+                //Bild von OpenCV in QImage ueberfuehren
                 detectedImg = QImage(static_cast<const uchar*>(imgMatrix.data), imgMatrix.cols, imgMatrix.rows, imgMatrix.step, QImage::Format_RGB888).copy().convertToFormat(QImage::Format_RGB888);
+                //Bild in der GUI anzeigen
                 emit sendImage(detectedImg);
                 emit sendDetectedAmount(detections.size());
             }

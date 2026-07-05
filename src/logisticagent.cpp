@@ -22,7 +22,10 @@ QObject(parent), updateTimer(new QTimer(this)) {
     connect(camera, &Camera::sendDetectedAmount, loop, [&](int amount) {
         if(amount > detectedAmounts || amount < detectedAmounts) {
             this->detectedAmounts = amount;
-            emit updateMaterialList(QString("Bipolarzelle"), amount);
+            if (maxDetectedAmount < detectedAmounts) {
+                this->maxDetectedAmount = amount;
+                emit updateMaterialList(QString("Bipolarzelle"), maxDetectedAmount);
+            }
         }
         loop->quit();
     });
@@ -151,8 +154,8 @@ void LogisticAgent::startUpdating() {
             executeDoneState();
             break;
 
-        case AgentState::ERROR:
-            emit sendAgentState(QString("ERROR"));
+        case AgentState::FAILED:
+            emit sendAgentState(QString("FAILED"));
             executeErrorState();
             break;
 
@@ -203,7 +206,7 @@ void LogisticAgent::executeIdleState() {
             << "loadcellInitialized: " <<  loadcellInitialized << std::endl;
             
             if(idleTry >= MAX_TRIES) {
-                nextState = AgentState::ERROR;
+                nextState = AgentState::FAILED;
                 idleTry = 0;
             } else {
                 idleTry++;
@@ -215,12 +218,12 @@ void LogisticAgent::executeIdleState() {
 }
 
 void LogisticAgent::executeScanningState() {
-    currentStockAmount = dbHandler->getDataFromTable<int>("materials","stock_amount");
+    currentStockAmount = dbHandler->getDataFromTable<int>("materials","stock_amount").at(0);
     refLoadCell = currentLoadCell;
     if(mutex.try_lock()) {
         emit shootImage();
         if(detectedAmounts > 0 ) {
-            emit updateMaterialList(QString("Bipolarzelle"), detectedAmounts);
+            emit updateMaterialList(QString("Bipolarzelle"), maxDetectedAmount);
             nextState = AgentState::PROCESSING;
             emit stopSingleImg();
         } else {
@@ -241,6 +244,9 @@ void LogisticAgent::executeProcessingState() {
             scanningForBox();
         }
         if(inShelf) {
+            std::cout << "Detected amounts: " << detectedAmounts << std::endl;
+            if(detectedAmounts == 0) {
+            std::cout << "Alle materialien wurden entfernt, starte Waegezellen" << std::endl;
             std::cout << "Starte mit den Waegezellen" << std::endl;
             emit setShelf(shelfNumber);
             emit startLoadCell();
@@ -251,6 +257,7 @@ void LogisticAgent::executeProcessingState() {
                 std::cout << "Stock movement not detected" << std::endl; 
                 nextState = AgentState::PROCESSING;
             }
+            } else { std::cout << "Warte bis alle Materialien entfernt wurden" << std::endl;}
         } else {
             std::cout << std::boolalpha << "Box not in shelf: " << inShelf << std::endl;
             nextState = AgentState::PROCESSING;
@@ -259,8 +266,6 @@ void LogisticAgent::executeProcessingState() {
     }
     agentState = nextState;
 }
-
-// void LogisticAgent::executeWaitingForBox() {}
 
 void LogisticAgent::executeDoneState() {
     emit agentMessage("PROCESS FINISHED SUCCESSFULLY!");
@@ -294,7 +299,7 @@ bool LogisticAgent::determineStockMovement() {
             emit agentMessage("Material has been removed from the box");
             dbHandler->addStockMovement("stock_movements", detectedClassID, detectedAmounts, 1);
             for(int i = 7; i > 0; i--) predModule->pushToList(static_cast<float>(dbHandler->getLagData(i)));
-            predModule->predictShortage(30, currentStockAmount.at(detectedClassID));
+            predModule->predictShortage(30, currentStockAmount);
             return true;
         } else {
             emit agentMessage("No change in loadcell value");

@@ -19,6 +19,9 @@ namespace Ui {
 }
 QT_END_NAMESPACE
 
+/**
+ * @brief GraphicsWindow Klasse zum Anzeigen des Graphs
+ */
 class GraphicsWindow: public QDialog
 {
     Q_OBJECT
@@ -34,14 +37,23 @@ private:
     std::map<std::time_t, int> chartData;
     
 public:
+    /** 
+     * Konstruktor
+     */
     GraphicsWindow(QWidget *parent = nullptr);
+
+    /**
+     * Destruktor
+     */
     ~GraphicsWindow();
+
+    /**
+     * @brief Anzeigen des Graphen in einem 2. Fenster
+     * @param dbHandler Aktuelle Sitzung einer Datenbank
+     */
     void displayChart(DatabaseHandler* dbHandler);
-    void loadChartData(const std::vector<std::time_t> &timeStamps, const std::vector<int> &values);
 
 signals:
-
 public slots:
-    // add slots here if needed
 };
 #endif // GRAPHICSVIEW_HPP

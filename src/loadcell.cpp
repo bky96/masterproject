@@ -16,8 +16,8 @@ LoadCell::~LoadCell() {
 }
 
 void LoadCell::run() {
-    std::cout << "LOADCELL IS RUNNING ..." << std::endl;
     checkConnection();
+    std::cout << "LOADCELL IS RUNNING ..." << std::endl;
 }
 
 void LoadCell::startLoadCell() {

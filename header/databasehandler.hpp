@@ -10,7 +10,6 @@
 #include <sstream>
 
 #include "pqxx/pqxx"
-#include "inventorymanager.hpp"
 
 #include <QObject>
 #include <QList>
@@ -21,19 +20,20 @@
 #define nameWidth 5
 
 /**
- * @brief A class that handles all the database operations
+ * @brief Klasse für die Datenbankverwaltung
  */
 class DatabaseHandler: public QObject {
     Q_OBJECT
 
 private:
 	int32_t id;
+    //Datenbank Variable
     pqxx::connection* dataBase;
     bool dB_connected;
-    std::vector<float> historyData;
+    
     /**
-     * @brief Prints element in a table like structure
-     * @param t The element to print
+     * @brief Ausgeben der Elemente
+     * @param t Das Element was ausgegeben werden soll
      */
     template<typename T> QString printTableElement(T t) {
         return QString(t.c_str());
@@ -41,12 +41,12 @@ private:
 
 public:
     /**
-     * @brief Constructs a DatabaseHandler object
+     * @brief Konstruktor
      */
     DatabaseHandler(): dB_connected(false), id(0) {};
 
     /**
-     * @brief Destroys the DatabaseHandler object
+     * @brief Destruktor
      */
     ~DatabaseHandler() {
         std::cout << "DatabaseHandler destroyed!" << std::endl;
@@ -54,59 +54,70 @@ public:
     };
 
     /**
-     * @brief Establishes a connection to the PostgreSQL database
-     * @return true if connected sucessfully, false if not
+     * @brief Verbindung zur Datenbank aufbauen
+     * @return true Erfolgreich verbunden, false Nicht Erfolgreich
      */
     bool connect();
 
     /**
-     * @brief Disconnects from the PostgreSQL database
+     * @brief Verbindung zur Datenbank trennen
      */
     void disconnect();
 
     /**
-     * @brief Checks if the connection to the PostgreSQL database is active
-     * @return true if connected, false if not
+     * @brief Ueberpruefe ob die Verbindung besteht
+     * @return true verbunden, false getrennt
      */
     bool isConnected();
 
     /**
-     * @brief Prints the table and its contents
-     * @param tableName The name of the table to print
-     * @param columns The columns to print (if empty, all columns are printed)
+     * @brief Tabelle und Daten ausgeben
+     * @param tableName Tabellenname ausgeben
+     * @param columns Spalten die ausgegeben werden sollen
      */
     void printTable(const std::string& tableName, std::vector<std::string> columns = {});
 
     /**
-     * @brief Writes the contents of a table to a CSV file
-     * @param tableName Name of the table
-     * @param columns The columns to write (if empty, all columns are written)
+     * @brief 
      */
-    void writeToCSV(const std::string& tableName, std::vector<std::string> columns = {});
-
-    
     void addMaterialToList(const std::string& tableName, std::vector<std::string> columns = {});
 
-    // INPUT DATA FOR PREDICTION MODELL
+    /**
+     * @brief Schnappt sich die vergangenen Daten
+     * @param shiftAmount Anzahl an vergangenen Tagen
+     * @return Wert von der Datenbank
+     */
     int getLagData(int shiftAmount);
 
     /**
-     * @brief Executes a SQL query command
-     * @param queryMessage The SQL query to execute
+     * @brief Ausfuehren der Query Befehle
+     * @param queryMessage Query Befehl was ausgeführt werden soll
      */
     void executeQueryCommand(const std::string& queryMessage);
 
     /**
-     * @brief Updates the stock amount for the material with the given ID
-     * @param tableName The name of the table
-     * @param materialID The id of the material
-     * @param amount The amount to update
-     * @param userID The id of the user performing the operation
+     * @brief Aktualisiere die Stückzahl des Materials
+     * @param tableName Name der Datenbanktabelle
+     * @param materialID Die ID des Materials
+     * @param amount Stückanzahl um die es aktualisiert werden soll
      */
     void updateStockAmount(const std::string& tableName, int32_t materialID, int amount);
 
+    /**
+     * @brief Lagerbewegung in Datenbank eintragen
+     * @param tableName Name der Datenbanktabelle
+     * @param materialID Die ID des Materials
+     * @param amount Anzahl die aus dem Lager entnommen wurden
+     * @param userID Welcher User hat es rausgenommen
+     */
     void addStockMovement(const std::string& tablename, int32_t materialID, int amount, int32_t userID);
 
+    /**
+     * @brief Daten aus der Tabelle auslesen
+     * @param tableName Tabellen Name
+     * @param column Tabellenspalte
+     * @return <T> Dynamischer Datentyp, da in der Datenbank Zahlen und Strings vorhanden sind
+     */
     template<typename T>
     std::vector<T> getDataFromTable(const std::string& tableName, const std::string& column) {
         if (dB_connected) {
@@ -135,6 +146,10 @@ public slots:
 
 
 signals:
+    /**
+     * @brief Ausgabe der Datenbankmessage
+     * @param QString Nachricht von der Klasse
+     */
     void statusMessage(QString);
 };
 

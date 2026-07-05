@@ -19,7 +19,6 @@
 #include "camera.hpp"
 #include "rfid.hpp"
 #include "loadcell.hpp"
-#include "inventorymanager.hpp"
 #include "databasehandler.hpp"
 #include "predictionmodule.hpp"
 
@@ -31,7 +30,7 @@ enum class AgentState {
     SCANNING,
     PROCESSING,
     DONE,
-    ERROR
+    FAILED
 };
 
 /**
@@ -41,16 +40,20 @@ class LogisticAgent : public QObject {
     Q_OBJECT
 
 private:
-    
+    //SENSOREN
     Camera *camera = nullptr;
     RFID *rfid = nullptr;
     LoadCell *loadCell = nullptr;
+    //DATENBANK
     DatabaseHandler *dbHandler = nullptr;
+    //VORHERSAGEMODELL
     PredictionModule *predModule = nullptr;
 
+    //INITIAL ZUSTAND DES AGENTEN
     AgentState agentState = AgentState::IDLE;
     AgentState nextState = AgentState::IDLE;
     
+    //THREADHANDLING
     QThread *camThread = nullptr; 
     QThread *rfidThread = nullptr; 
     QThread *loadCellThread = nullptr;
@@ -63,13 +66,14 @@ private:
     int detectedAmounts = 0;
     int detectedClassID = 0;
     int shelfNumber = 0;
+    int maxDetectedAmount = 0;
 
     bool stateResponse = false;
 
     double refLoadCell = 0.0;
     double currentLoadCell = 0.0; 
 
-    std::vector<int> currentStockAmount;
+    int currentStockAmount;
 
     std::atomic<bool> inShelf = false;
     std::atomic<bool> agentActive = false;
@@ -84,7 +88,14 @@ private:
 
     std::map<int, std::tuple<std::string, int>> materialMap;
 
+    /**
+     * @brief Feststellen ob Lager entnahme oder Zunahme stattfand
+     */
     bool determineStockMovement();
+
+    /**
+     * @brief 
+     */
     void loadMaterialMap();
     void printStatus(const char* state);
     
@@ -92,7 +103,7 @@ private:
     void executeScanningState();
     void executeProcessingState();
     int scanningForBox();
-    //void executeMeasuring();
+
     void executeDoneState();
     void executeErrorState();
 

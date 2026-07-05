@@ -91,15 +91,3 @@ void RFID::checkConnection() {
         std::cout << "RFID already connected!" << std::endl;
     }
 }
-
-int RFID::testRun() {
-    int fach = 0;
-    if(isRfidInitialized) {
-        int fach = 0;
-        client->establishConnection(rfidTopic,qos);
-        client->consumeMessage("E00401532085CD9C");
-    } else {
-        std::cout << "RFID not initialized" << std::endl;
-    }
-    return fach;
-}

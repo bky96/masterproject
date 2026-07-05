@@ -60,7 +60,6 @@ void MainWindow::checkStock_clicked() {
 void MainWindow::consumptionCurve_clicked() {
     if(dbHandler->isConnected()) {
         showStatusMessage("Consumption curve clicked");
-        dbHandler->writeToCSV("stock_movements");
         graphicsview->show();
         graphicsview->displayChart(dbHandler);
     } else {

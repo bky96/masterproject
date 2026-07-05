@@ -14,17 +14,17 @@
 
 #include "mqttclient.hpp"
 
-//#define MQTT_URL "mqtt://10.42.0.1"
 #define MQTT_LOADCELL_URL "mqtt://10.42.0.1"
 #define LOADCELL_CLIENTID "loadCellClient"
 
 /**
- * @brief A class that handles all the operations related to the load
+ * @brief Loadcell Klasse fuer die Waegezellen im Lager
  */
 class LoadCell: public QObject {
     Q_OBJECT
 
 private:
+
     MQTTClient* client = nullptr;
 
     QTimer* consumeTimer = nullptr;
@@ -43,31 +43,83 @@ private:
     double prevRightWeight = 0.0;
 public:
     /**
-     * @brief Constructs a LoadCell object
+     * @brief Konstruktor
      */
     LoadCell(QObject* parent = nullptr);
 
     /**
-     * @brief Destroys a LoadCell object
+     * @brief Destruktor
      */
     ~LoadCell();
     
+    /**
+     * @brief Startpunkt Thread
+     */
     void run();
     
+    /**
+     * @brief Verbindung ueberpruefen
+     */
     void checkConnection();
 
 public slots:
+
+    /**
+     * @brief Nachrichten vom MQTT Client
+     * @param topic Topic
+     * @param msg Nachricht vom Client
+     */
     void clientMessage(QString topic, QString msg);
+
+    /**
+     * @brief Waegezellen starten
+     */
     void startLoadCell();
+    
+    /**
+     * @brief Waegezellen stoppen
+     */
     void stopLoadCell();
+
+    /**
+     * @brief Eine Nachricht von der Waegezelle erhalten
+     */
     void readLoadCellOnce();
+
+    /**
+     * @brief Waegezelle starten alle 3s werte auslesen
+     */
     void startTimer();
+
+    /**
+     * @brief Fach angeben wo die Bipolarkiste ist
+     * @param int 5 = Fach5; 6= Fach 6
+     */
     void setShelf(int);
     
 signals:
+    /**
+     * @brief Nachricht von der Waegezelle senden
+     * @param QString Nachricht
+     */
     void loadcellMessage(QString);
+
+    /**
+     * @brief Signalisieren ob Klasse initialisiert wurde
+     * @param bool true = initialisiert; false= nicht initialisiert
+     */
     void isInitialized(bool);
+
+    /**
+     * @brief Signalisiere ob Klasse aktive Nachrichten ließt
+     * @param bool true = aktiv; false = nicht aktiv
+     */
     void isActive(bool);
+
+    /**
+     * @brief Extrahiertes Gewicht aus der MQTT Nachricht
+     * @param double Waegezellen gewicht
+     */
     void loadCellValue(double);
 };
 
