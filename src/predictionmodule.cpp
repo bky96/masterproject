@@ -27,7 +27,6 @@ void PredictionModule::predictShortage(int days, int currentStock) {
         std::cerr << "No history demand to predict on, please make sure there are data in the database!" << std::endl;
         return;
     }
-    //HIER IST ETWAS NICHT RICHTIG
     for(int i = 0; i <= days; i++) {
         int currentDayAmount = getMaterialDelivery(*material,i);
 

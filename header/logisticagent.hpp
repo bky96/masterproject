@@ -98,17 +98,37 @@ private:
      */
     void loadMaterialMap();
     void printStatus(const char* state);
-    
+
+    /**
+     * @brief IDLE Zustand ausfuehren
+     */
     void executeIdleState();
+
+    /**
+     * @brief SCANNING zustand ausfuehren
+     */
     void executeScanningState();
+
+    /**
+     * @brief PROCESSING Zustand ausfuehren
+     */
     void executeProcessingState();
+
+    /**
+     * @brief Nach Bipolarkiste scannen
+     */
     int scanningForBox();
 
+    /**
+     * @brief DONE Zustand ausfuehren
+     */
     void executeDoneState();
+
+    /**
+     * @brief ERRO Zustand ausfuehren
+     */
     void executeErrorState();
 
-    void prepareInputData();
-    
 public:
     /** @brief Constructs a Agent */
     LogisticAgent(QObject* parent = nullptr);
@@ -116,23 +136,67 @@ public:
     /** @brief Destroys the Agent */
     ~LogisticAgent();
 
+    /**
+     * @brief (UPDATE STATE) Routine
+     */
     void startUpdating();
+
+    /**
+     * @brief Startet den AGENT THREAD 
+     * */
     void run();
+
+    /**
+     * @brief Sensoren
+     */
     void resetSensors();
 
 public slots:
+    /**
+     * @brief Nachrichten von Sensoren erhalten 
+     * @param msg Sensor Nachricht
+     */
     void message(QString msg);
+
+    /**
+     * @brief Bild von der Kamera erhalten
+     * @param QImage& Bildsignal von Kamera Klasse
+     */
     void receiveImage(const QImage&);
-    //void receiveDetectedAmount(int amount);
+    
+    /**
+     * @brief Objektklasse erhalten
+     * @param classID ID der Klasse
+     */
     void receiveDetectedClass(int classID);
+    
+    /**
+     * @brief AGENT stoppen
+     */
     void stopAgentSlot();
 
 signals:
+    /**
+     * @brief Material
+     */
     void updateMaterialList(QString, int);
+    /**
+     * @brief Den Agentenstatus senden
+     * @param QString Agenten status
+     */
     void sendAgentState(QString);
+    /**
+     * @brief Agenten Nachricht senden
+     * @param QString Agenten Nachricht
+     */
     void agentMessage(QString);
+    /**
+     * @brief Kamerabild an die GUI uebertragen
+     * @param QImage Kamerabild
+     */
     void sendImage(const QImage&);
     
+    //// START STOP ROUTINEN FUER DIE jeweiligen Sensoren
     void startRFID();
     void stopRFID();
     void shootImage();
@@ -142,6 +206,11 @@ signals:
     void startLoadCell();
     void startLoadCellOnce();
     void stopLoadCell();
+
+    /** 
+    * @brief Fach der Bipolarkiste
+    * @param int Fachnummer
+    */
     void setShelf(int);
 };
 
