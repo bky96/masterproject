@@ -177,7 +177,7 @@ public slots:
 
 signals:
     /**
-     * @brief Material
+     * @brief Material1
      */
     void updateMaterialList(QString, int);
     /**
